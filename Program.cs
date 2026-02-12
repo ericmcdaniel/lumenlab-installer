@@ -1,4 +1,6 @@
-namespace lumenlab_installer
+using LumenLabInstaller.Services;
+
+namespace LumenLabInstaller
 {
     internal static class Program
     {
@@ -8,10 +10,12 @@ namespace lumenlab_installer
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new LumenLabInstaller());
+
+            var httpClient = new HttpClient();
+            var downloadService = new BinaryDownloadService(httpClient);
+
+            Application.Run(new LumenLabInstallerForm(downloadService));
         }
     }
 }
