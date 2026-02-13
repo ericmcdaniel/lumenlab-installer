@@ -37,10 +37,12 @@
             // 
             // btnDownload
             // 
+            btnDownload.Cursor = Cursors.Hand;
+            btnDownload.FlatStyle = FlatStyle.System;
             btnDownload.ForeColor = SystemColors.ActiveCaptionText;
-            btnDownload.Location = new Point(22, 204);
+            btnDownload.Location = new Point(92, 284);
             btnDownload.Name = "btnDownload";
-            btnDownload.Size = new Size(228, 57);
+            btnDownload.Size = new Size(228, 26);
             btnDownload.TabIndex = 0;
             btnDownload.Text = "Install Latest Release";
             btnDownload.UseVisualStyleBackColor = true;
@@ -49,9 +51,9 @@
             // pictureBox1
             // 
             pictureBox1.Image = (Image)resources.GetObject("pictureBox1.Image");
-            pictureBox1.Location = new Point(62, 48);
+            pictureBox1.Location = new Point(25, 25);
             pictureBox1.Name = "pictureBox1";
-            pictureBox1.Size = new Size(150, 150);
+            pictureBox1.Size = new Size(114, 114);
             pictureBox1.SizeMode = PictureBoxSizeMode.StretchImage;
             pictureBox1.TabIndex = 1;
             pictureBox1.TabStop = false;
@@ -60,11 +62,11 @@
             // 
             outputBox.BackColor = Color.FromArgb(64, 64, 64);
             outputBox.Cursor = Cursors.IBeam;
-            outputBox.Location = new Point(274, 193);
+            outputBox.Location = new Point(440, 1);
             outputBox.Multiline = true;
             outputBox.Name = "outputBox";
             outputBox.ReadOnly = true;
-            outputBox.Size = new Size(511, 148);
+            outputBox.Size = new Size(345, 340);
             outputBox.TabIndex = 2;
             // 
             // LumenLabInstallerForm

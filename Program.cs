@@ -15,6 +15,7 @@ namespace LumenLabInstaller
             var httpClient = new HttpClient();
             var downloadService = new BinaryDownloadService(httpClient);
 
+            ToolManager.EnsureEsptoolExists();
             Application.Run(new LumenLabInstallerForm(downloadService));
         }
     }
