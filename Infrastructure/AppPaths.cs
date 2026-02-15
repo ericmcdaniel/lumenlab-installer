@@ -17,6 +17,8 @@ namespace LumenLabInstaller.Infrastructure
         
         public static string EsptoolPath => Path.Combine(ToolsFolder, "esptool.exe");
 
+        public static string ConfigFilePath = Path.Combine(BasePath, "config.json");
+
         static AppPaths()
         {
             Directory.CreateDirectory(BasePath);

@@ -1,6 +1,11 @@
+using System;
+using System.IO.Ports;
+using System.Management;
 using LumenLabInstaller.Infrastructure;
 using LumenLabInstaller.Services;
 using Humanizer;
+using System.Diagnostics;
+using System.Text;
 
 
 namespace LumenLabInstaller
@@ -18,7 +23,8 @@ namespace LumenLabInstaller
 
         private void LumenLabInstallerForm_Load(object sender, EventArgs e)
         {
-
+            var config = ConfigManager.LoadConfig();
+            outputBox.AppendText($"App version: {config.Version}{Environment.NewLine}");
         }
 
         private void AppendLog(string text)
@@ -47,7 +53,7 @@ namespace LumenLabInstaller
 
                 outputBox.AppendText("Download complete." + Environment.NewLine);
                 outputBox.AppendText($"Downloaded {result.BytesWritten.Bytes()}." + Environment.NewLine);
-                await ToolManager.RunEsptoolAsync("--chip esp32 --baud 921600 write_flash -z 0x1000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\virtualization\\bootloader.bin 0x8000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\virtualization\\partitions.bin 0x10000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\virtualization\\firmware.bin", AppendLog, cts.Token);
+                await ToolManager.RunEsptoolAsync("--chip esp32 --baud 921600 write_flash -z 0x1000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\bootloader.bin 0x8000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\partitions.bin 0x10000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\firmware.bin", AppendLog, cts.Token);
 
             }
             catch (Exception ex)
@@ -59,5 +65,71 @@ namespace LumenLabInstaller
                 btnDownload.Enabled = true;
             }
         }
+        private void button1_Click(object sender, EventArgs e)
+        {
+
+            string[] ports = SerialPort.GetPortNames();
+            outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
+
+            var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
+
+            string portName = String.Empty;
+
+            foreach (var device in searcher.Get())
+            {
+                string name = device["Name"]?.ToString() ?? "";
+
+                if (name.Contains("CH340") || name.Contains("CP2102") || name.Contains("FT232"))
+                {
+                    int start = name.IndexOf("(COM") + 1;
+                    int end = name.IndexOf(")", start);
+                    portName = name.Substring(start, end - start);
+                }
+            }
+
+            if (String.IsNullOrEmpty(portName))
+            {
+                outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
+            }
+            else
+            {
+                outputBox.AppendText($"LumenLab detected on {portName}" + Environment.NewLine);
+
+                string version = ReadFirmwareVersion(portName);
+                outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
+            }
+
+            outputBox.AppendText("Scan complete." + Environment.NewLine);
+        }
+
+        private static string ReadFirmwareVersion(string portName)
+        {
+            string tempFile = Path.Combine(Path.GetTempPath(), "lumenlab_dump.bin");
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = AppPaths.EsptoolPath,
+                Arguments = $"--chip esp32 --port COM4 read_flash 0x1000 \"{tempFile}\"",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using (var process = Process.Start(psi))
+            {
+                process.WaitForExit();
+            }
+
+            if (!File.Exists(tempFile))
+                return "Version read failed";
+
+            byte[] data = File.ReadAllBytes(tempFile);
+            byte[] markerBytes = Encoding.ASCII.GetBytes("LUMENLAB_FW_VERSION:");
+
+
+            return "Version not found";
+        }
+
     }
 }
