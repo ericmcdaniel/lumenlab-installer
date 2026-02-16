@@ -102,33 +102,59 @@ namespace LumenLabInstaller
             outputBox.AppendText("Scan complete." + Environment.NewLine);
         }
 
-        private static string ReadFirmwareVersion(string portName)
+        private string ReadFirmwareVersion(string portName)
         {
-            string tempFile = Path.Combine(Path.GetTempPath(), "lumenlab_dump.bin");
-
-            var psi = new ProcessStartInfo
+            // Read the 4-byte firmware length from flash
+            string lengthTemp = Path.Combine(Path.GetTempPath(), "firmware_length.bin");
+            var psiLength = new ProcessStartInfo
             {
                 FileName = AppPaths.EsptoolPath,
-                Arguments = $"--chip esp32 --port COM4 read_flash 0x1000 \"{tempFile}\"",
+                Arguments = $"--chip esp32 --port {portName} read_flash 0x2FF00 4 \"{lengthTemp}\"",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
-
-            using (var process = Process.Start(psi))
+            using (var process = Process.Start(psiLength))
             {
                 process.WaitForExit();
             }
 
-            if (!File.Exists(tempFile))
-                return "Version read failed";
+            byte[] lengthBytes = File.ReadAllBytes(lengthTemp);
+            int firmwareSize = BitConverter.ToInt32(lengthBytes, 0); // Little-endian
+            outputBox.AppendText("Firmware Size: " + firmwareSize);
 
-            byte[] data = File.ReadAllBytes(tempFile);
-            byte[] markerBytes = Encoding.ASCII.GetBytes("LUMENLAB_FW_VERSION:");
+            string versionTemp = Path.Combine(Path.GetTempPath(), "version_chunk.bin");
+            var psiVersion = new ProcessStartInfo
+            {
+                FileName = AppPaths.EsptoolPath,
+                Arguments = $"--chip esp32 --port {portName} read_flash 0x{(0x10000 + firmwareSize):X} 0x800 \"{versionTemp}\"",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            using (var process = Process.Start(psiVersion))
+            {
+                process.WaitForExit();
+            }
 
+            byte[] chunk = File.ReadAllBytes(versionTemp);
+            string content = System.Text.Encoding.ASCII.GetString(chunk);
+            int index = content.IndexOf("LUMENLAB_FW_VERSION:");
+            if (index == -1)
+                return "Version not found";
 
-            return "Version not found";
+            // Look for \0 after index, but if not found, just take until the end of the chunk
+            int end = content.IndexOf('\0', index);
+            if (end == -1)
+                end = content.Length;
+
+            string version = content.Substring(index, end - index);
+            Console.WriteLine("Firmware version: " + version);
+
+            return version;
+
         }
 
     }
