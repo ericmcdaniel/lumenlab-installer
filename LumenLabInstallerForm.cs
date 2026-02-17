@@ -6,6 +6,7 @@ using LumenLabInstaller.Services;
 using Humanizer;
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 
 
 namespace LumenLabInstaller
@@ -23,8 +24,42 @@ namespace LumenLabInstaller
 
         private void LumenLabInstallerForm_Load(object sender, EventArgs e)
         {
-            var config = ConfigManager.LoadConfig();
-            outputBox.AppendText($"App version: {config.Version}{Environment.NewLine}");
+            //var config = ConfigManager.LoadConfig();
+            string[] ports = SerialPort.GetPortNames();
+            outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
+
+            var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
+
+            string portName = String.Empty;
+
+            foreach (var device in searcher.Get())
+            {
+                string name = device["Name"]?.ToString() ?? "";
+
+                if (name.Contains("CH340") || name.Contains("CP2102") || name.Contains("FT232"))
+                {
+                    int start = name.IndexOf("(COM") + 1;
+                    int end = name.IndexOf(")", start);
+                    portName = name.Substring(start, end - start);
+                }
+            }
+
+            if (String.IsNullOrEmpty(portName))
+            {
+                outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
+                txtCurrentVersion.Text += "(Unknown)";
+            }
+            else
+            {
+                outputBox.AppendText($"LumenLab detected on {portName}" + Environment.NewLine);
+
+                string version = ReadFirmwareVersion(portName);
+                outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
+                txtCurrentVersion.Text += version;
+            }
+
+            outputBox.AppendText("Scan complete." + Environment.NewLine);
+            //outputBox.AppendText($"App version: {config.Version}{Environment.NewLine}");
         }
 
         private void AppendLog(string text)
@@ -68,67 +103,47 @@ namespace LumenLabInstaller
         private void button1_Click(object sender, EventArgs e)
         {
 
-            string[] ports = SerialPort.GetPortNames();
-            outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
+            //string[] ports = SerialPort.GetPortNames();
+            //outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
 
-            var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
+            //var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
 
-            string portName = String.Empty;
+            //string portName = String.Empty;
 
-            foreach (var device in searcher.Get())
-            {
-                string name = device["Name"]?.ToString() ?? "";
+            //foreach (var device in searcher.Get())
+            //{
+            //    string name = device["Name"]?.ToString() ?? "";
 
-                if (name.Contains("CH340") || name.Contains("CP2102") || name.Contains("FT232"))
-                {
-                    int start = name.IndexOf("(COM") + 1;
-                    int end = name.IndexOf(")", start);
-                    portName = name.Substring(start, end - start);
-                }
-            }
+            //    if (name.Contains("CH340") || name.Contains("CP2102") || name.Contains("FT232"))
+            //    {
+            //        int start = name.IndexOf("(COM") + 1;
+            //        int end = name.IndexOf(")", start);
+            //        portName = name.Substring(start, end - start);
+            //    }
+            //}
 
-            if (String.IsNullOrEmpty(portName))
-            {
-                outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
-            }
-            else
-            {
-                outputBox.AppendText($"LumenLab detected on {portName}" + Environment.NewLine);
+            //if (String.IsNullOrEmpty(portName))
+            //{
+            //    outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
+            //}
+            //else
+            //{
+            //    outputBox.AppendText($"LumenLab detected on {portName}" + Environment.NewLine);
 
-                string version = ReadFirmwareVersion(portName);
-                outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
-            }
+            //    string version = ReadFirmwareVersion(portName);
+            //    outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
+            //}
 
-            outputBox.AppendText("Scan complete." + Environment.NewLine);
+            //outputBox.AppendText("Scan complete." + Environment.NewLine);
         }
 
-        private string ReadFirmwareVersion(string portName)
+        private static string ReadFirmwareVersion(string portName)
         {
-            // Read the 4-byte firmware length from flash
-            string lengthTemp = Path.Combine(Path.GetTempPath(), "firmware_length.bin");
-            var psiLength = new ProcessStartInfo
-            {
-                FileName = AppPaths.EsptoolPath,
-                Arguments = $"--chip esp32 --port {portName} read_flash 0x2FF00 4 \"{lengthTemp}\"",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            using (var process = Process.Start(psiLength))
-            {
-                process.WaitForExit();
-            }
-
-            byte[] lengthBytes = File.ReadAllBytes(lengthTemp);
-            int firmwareSize = BitConverter.ToInt32(lengthBytes, 0); // Little-endian
-            outputBox.AppendText("Firmware Size: " + firmwareSize);
-
             string versionTemp = Path.Combine(Path.GetTempPath(), "version_chunk.bin");
             var psiVersion = new ProcessStartInfo
             {
                 FileName = AppPaths.EsptoolPath,
-                Arguments = $"--chip esp32 --port {portName} read_flash 0x{(0x10000 + firmwareSize):X} 0x800 \"{versionTemp}\"",
+                Arguments = $"--chip esp32 --port {portName} read_flash 0x10100 0x1000 \"{versionTemp}\"",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -139,23 +154,21 @@ namespace LumenLabInstaller
                 process.WaitForExit();
             }
 
-            byte[] chunk = File.ReadAllBytes(versionTemp);
-            string content = System.Text.Encoding.ASCII.GetString(chunk);
-            int index = content.IndexOf("LUMENLAB_FW_VERSION:");
-            if (index == -1)
-                return "Version not found";
+            byte[] firmwareBytes = File.ReadAllBytes(versionTemp);
+            string content = Encoding.ASCII.GetString(firmwareBytes);
 
-            // Look for \0 after index, but if not found, just take until the end of the chunk
-            int end = content.IndexOf('\0', index);
-            if (end == -1)
-                end = content.Length;
+            var match = Regex.Match(content, @"v?\d+\.\d+\.\d+");
+            if (match.Success)
+            {
+                return match.Value;
+            }
 
-            string version = content.Substring(index, end - index);
-            Console.WriteLine("Firmware version: " + version);
-
-            return version;
-
+            return "Unknown";
         }
 
+        private void exitToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            Application.Exit();
+        }
     }
 }
