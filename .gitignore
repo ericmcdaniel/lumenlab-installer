@@ -362,6 +362,6 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-.pio
-.vscode
-!.vscode/extensions.json
+Firmware/ConfigurationSetup/.pio
+Firmware/ConfigurationSetup/.vscode/*
+!Firmware/ConfigurationSetup/.vscode/extensions.json

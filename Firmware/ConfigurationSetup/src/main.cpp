@@ -10,6 +10,9 @@ String inputBuffer;
 
 void processCommand(const String &cmd);
 void writeKeyValue(const String &key, const String &value);
+void getKeyValue(const String &key);
+void dumpAll();
+void clearAll();
 void sendOK();
 void sendError(const String &msg);
 
@@ -21,7 +24,15 @@ void setup()
     delay(10);
   }
 
-  Serial.println("LUMENLAB_PROVISIONING_READY");
+  Serial.println();
+  Serial.println("=================================");
+  Serial.println("LUMENLAB PROVISIONING MODE");
+  char strBuff[20];
+  sprintf(strBuff, "Namespace: %s", NVS_NAMESPACE);
+  Serial.println(strBuff);
+  Serial.println("Commands: SET, GET, GETALL, CLEAR, REBOOT");
+  Serial.println("=================================");
+  Serial.println("READY");
 }
 
 void loop()
@@ -48,11 +59,6 @@ void loop()
 
 void processCommand(const String &cmd)
 {
-  // This follows a custom, strict format which gets parsed.
-  // SET key=value
-  // SAVE
-  // REBOOT
-
   if (cmd.startsWith("SET "))
   {
     int equalsIndex = cmd.indexOf('=');
@@ -68,18 +74,21 @@ void processCommand(const String &cmd)
     key.trim();
     value.trim();
 
-    if (key.length() == 0)
-    {
-      sendError("EMPTY_KEY");
-      return;
-    }
-
     writeKeyValue(key, value);
   }
-  else if (cmd == "SAVE")
+  else if (cmd.startsWith("GET "))
   {
-    preferences.end();
-    sendOK();
+    String key = cmd.substring(4);
+    key.trim();
+    getKeyValue(key);
+  }
+  else if (cmd == "GETALL")
+  {
+    dumpAll();
+  }
+  else if (cmd == "CLEAR")
+  {
+    clearAll();
   }
   else if (cmd == "REBOOT")
   {
@@ -95,17 +104,96 @@ void processCommand(const String &cmd)
 
 void writeKeyValue(const String &key, const String &value)
 {
-  if (!preferences.isKey(key.c_str()))
+  if (!preferences.begin(NVS_NAMESPACE, false))
   {
-    preferences.begin(NVS_NAMESPACE, false);
+    sendError("NVS_BEGIN_FAILED");
+    return;
   }
 
-  bool result = preferences.putString(key.c_str(), value);
+  size_t written = preferences.putString(key.c_str(), value);
+
+  preferences.end();
+
+  if (written > 0)
+  {
+    Serial.print("Wrote to NVS: ");
+    Serial.print(key);
+    Serial.print("=");
+    Serial.println(value);
+    sendOK();
+  }
+  else
+    sendError("WRITE_FAILED");
+}
+
+void getKeyValue(const String &key)
+{
+  preferences.begin(NVS_NAMESPACE, true); // read-only
+  String value = preferences.getString(key.c_str(), "__NOT_FOUND__");
+  preferences.end();
+
+  if (value == "__NOT_FOUND__")
+  {
+    sendError("NOT_FOUND");
+    return;
+  }
+
+  Serial.print("VALUE:");
+  Serial.println(value);
+  sendOK();
+}
+
+void dumpAll()
+{
+  preferences.begin(NVS_NAMESPACE, true);
+
+  size_t count = preferences.freeEntries();
+  Serial.println("BEGIN_DUMP");
+
+  const char *knownKeys[] = {
+      "version",
+      "macAddress",
+      "numLeds",
+      "serialBaud",
+      "boundary-0",
+      "boundary-1",
+      "boundary-2",
+      "boundary-3"};
+
+  for (auto key : knownKeys)
+  {
+    if (!preferences.isKey(key))
+    {
+      Serial.print(key);
+      Serial.println(" is not in memory.");
+      continue;
+    }
+
+    String value = preferences.getString(key, "");
+    if (value.length() > 0)
+    {
+      Serial.print(key);
+      Serial.print("=");
+      Serial.println(value);
+    }
+  }
+
+  preferences.end();
+
+  Serial.println("END_DUMP");
+  sendOK();
+}
+
+void clearAll()
+{
+  preferences.begin(NVS_NAMESPACE, false);
+  bool result = preferences.clear();
+  preferences.end();
 
   if (result)
     sendOK();
   else
-    sendError("WRITE_FAILED");
+    sendError("CLEAR_FAILED");
 }
 
 void sendOK()
