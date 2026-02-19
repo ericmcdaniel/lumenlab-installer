@@ -14,11 +14,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Tools\esptool.exe" />
+    <None Remove="Firmware\esptool.exe" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Tools\esptool.exe" />
+    <EmbeddedResource Include="Firmware\esptool.exe" />
   </ItemGroup>
 
   <ItemGroup>

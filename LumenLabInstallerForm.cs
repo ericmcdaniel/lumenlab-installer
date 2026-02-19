@@ -24,7 +24,7 @@ namespace LumenLabInstaller
 
         private void LumenLabInstallerForm_Load(object sender, EventArgs e)
         {
-            //var config = ConfigManager.LoadConfig();
+            var config = ConfigManager.LoadConfig();
             string[] ports = SerialPort.GetPortNames();
             outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
 
