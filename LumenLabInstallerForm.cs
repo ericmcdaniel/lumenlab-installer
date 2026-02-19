@@ -47,7 +47,6 @@ namespace LumenLabInstaller
             if (String.IsNullOrEmpty(portName))
             {
                 outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
-                txtCurrentVersion.Text += "(Unknown)";
             }
             else
             {
@@ -55,7 +54,6 @@ namespace LumenLabInstaller
 
                 string version = ReadFirmwareVersion(portName);
                 outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
-                txtCurrentVersion.Text += version;
             }
 
             outputBox.AppendText("Scan complete." + Environment.NewLine);
@@ -169,6 +167,11 @@ namespace LumenLabInstaller
         private void exitToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Application.Exit();
+        }
+
+        private void ChkCustomizeConfiguration_CheckedChanged(object sender, EventArgs e)
+        {
+            TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
         }
     }
 }

@@ -155,10 +155,10 @@ void dumpAll()
       "macAddress",
       "numLeds",
       "serialBaud",
-      "boundary-0",
-      "boundary-1",
-      "boundary-2",
-      "boundary-3"};
+      "boundary_0",
+      "boundary_1",
+      "boundary_2",
+      "boundary_3"};
 
   for (auto key : knownKeys)
   {

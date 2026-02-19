@@ -34,13 +34,14 @@
             outputBox = new TextBox();
             dataGridView1 = new DataGridView();
             button1 = new Button();
-            LblAvailableVersion = new Label();
             menuStrip1 = new MenuStrip();
             fileToolStripMenuItem = new ToolStripMenuItem();
             exitToolStripMenuItem = new ToolStripMenuItem();
             helpToolStripMenuItem = new ToolStripMenuItem();
             aboutToolStripMenuItem = new ToolStripMenuItem();
-            txtCurrentVersion = new RichTextBox();
+            TxtNumLeds = new TextBox();
+            ChkCustomizeConfiguration = new CheckBox();
+            label1 = new Label();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
             menuStrip1.SuspendLayout();
@@ -79,12 +80,12 @@
             outputBox.Dock = DockStyle.Bottom;
             outputBox.Font = new Font("Courier New", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
             outputBox.ForeColor = SystemColors.Window;
-            outputBox.Location = new Point(0, 247);
+            outputBox.Location = new Point(0, 260);
             outputBox.Multiline = true;
             outputBox.Name = "outputBox";
             outputBox.ReadOnly = true;
             outputBox.ScrollBars = ScrollBars.Both;
-            outputBox.Size = new Size(784, 214);
+            outputBox.Size = new Size(784, 201);
             outputBox.TabIndex = 2;
             outputBox.WordWrap = false;
             // 
@@ -105,15 +106,6 @@
             button1.Text = "button1";
             button1.UseVisualStyleBackColor = true;
             button1.Click += button1_Click;
-            // 
-            // LblAvailableVersion
-            // 
-            LblAvailableVersion.AutoSize = true;
-            LblAvailableVersion.Location = new Point(200, 131);
-            LblAvailableVersion.Name = "LblAvailableVersion";
-            LblAvailableVersion.Size = new Size(99, 15);
-            LblAvailableVersion.TabIndex = 6;
-            LblAvailableVersion.Text = "Available Version:";
             // 
             // menuStrip1
             // 
@@ -151,18 +143,39 @@
             aboutToolStripMenuItem.Size = new Size(107, 22);
             aboutToolStripMenuItem.Text = "About";
             // 
-            // txtCurrentVersion
+            // TxtNumLeds
             // 
-            txtCurrentVersion.BackColor = SystemColors.ControlDark;
-            txtCurrentVersion.BorderStyle = BorderStyle.None;
-            txtCurrentVersion.Location = new Point(33, 131);
-            txtCurrentVersion.Name = "txtCurrentVersion";
-            txtCurrentVersion.ReadOnly = true;
-            txtCurrentVersion.ScrollBars = RichTextBoxScrollBars.None;
-            txtCurrentVersion.Size = new Size(169, 25);
-            txtCurrentVersion.TabIndex = 8;
-            txtCurrentVersion.TabStop = false;
-            txtCurrentVersion.Text = "Current Version: ";
+            TxtNumLeds.BackColor = SystemColors.MenuBar;
+            TxtNumLeds.Enabled = false;
+            TxtNumLeds.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            TxtNumLeds.Location = new Point(104, 172);
+            TxtNumLeds.Name = "TxtNumLeds";
+            TxtNumLeds.PlaceholderText = "300";
+            TxtNumLeds.Size = new Size(38, 25);
+            TxtNumLeds.TabIndex = 10;
+            TxtNumLeds.Text = "300";
+            // 
+            // ChkCustomizeConfiguration
+            // 
+            ChkCustomizeConfiguration.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            ChkCustomizeConfiguration.AutoSize = true;
+            ChkCustomizeConfiguration.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            ChkCustomizeConfiguration.Location = new Point(93, 130);
+            ChkCustomizeConfiguration.Name = "ChkCustomizeConfiguration";
+            ChkCustomizeConfiguration.Size = new Size(170, 21);
+            ChkCustomizeConfiguration.TabIndex = 9;
+            ChkCustomizeConfiguration.Text = "Customize Configuration";
+            ChkCustomizeConfiguration.UseVisualStyleBackColor = true;
+            ChkCustomizeConfiguration.CheckedChanged += ChkCustomizeConfiguration_CheckedChanged;
+            // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Location = new Point(37, 177);
+            label1.Name = "label1";
+            label1.Size = new Size(64, 15);
+            label1.TabIndex = 11;
+            label1.Text = "Total LEDs:";
             // 
             // LumenLabInstallerForm
             // 
@@ -170,8 +183,9 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = SystemColors.ControlDark;
             ClientSize = new Size(784, 461);
-            Controls.Add(txtCurrentVersion);
-            Controls.Add(LblAvailableVersion);
+            Controls.Add(label1);
+            Controls.Add(TxtNumLeds);
+            Controls.Add(ChkCustomizeConfiguration);
             Controls.Add(button1);
             Controls.Add(dataGridView1);
             Controls.Add(outputBox);
@@ -201,12 +215,14 @@
         private TextBox outputBox;
         private DataGridView dataGridView1;
         private Button button1;
-        private Label LblAvailableVersion;
         private MenuStrip menuStrip1;
         private ToolStripMenuItem fileToolStripMenuItem;
         private ToolStripMenuItem exitToolStripMenuItem;
         private ToolStripMenuItem helpToolStripMenuItem;
         private ToolStripMenuItem aboutToolStripMenuItem;
-        private RichTextBox txtCurrentVersion;
+        private Label LblCustomizeConfig;
+        private TextBox TxtNumLeds;
+        private CheckBox ChkCustomizeConfiguration;
+        private Label label1;
     }
 }
