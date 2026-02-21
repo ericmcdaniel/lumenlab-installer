@@ -30,7 +30,7 @@ void setup()
   char strBuff[20];
   sprintf(strBuff, "Namespace: %s", NVS_NAMESPACE);
   Serial.println(strBuff);
-  Serial.println("Commands: SET, GET, GETALL, CLEAR, REBOOT");
+  Serial.println("Commands: SET, GET, GETALL, CLEAR, REBOOT, HELP");
   Serial.println("=================================");
   Serial.println("READY");
 }
@@ -95,6 +95,17 @@ void processCommand(const String &cmd)
     sendOK();
     delay(100);
     ESP.restart();
+  }
+  else if (cmd == "HELP")
+  {
+    Serial.println();
+    Serial.println("=================================");
+    Serial.println("LUMENLAB PROVISIONING MODE");
+    char strBuff[20];
+    sprintf(strBuff, "Namespace: %s", NVS_NAMESPACE);
+    Serial.println(strBuff);
+    Serial.println("Commands: SET, GET, GETALL, CLEAR, REBOOT, HELP");
+    Serial.println("=================================");
   }
   else
   {

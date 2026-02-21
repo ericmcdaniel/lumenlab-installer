@@ -172,6 +172,7 @@ namespace LumenLabInstaller
         private void ChkCustomizeConfiguration_CheckedChanged(object sender, EventArgs e)
         {
             TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
+            LblTotalLeds.Enabled = !LblTotalLeds.Enabled;
         }
     }
 }

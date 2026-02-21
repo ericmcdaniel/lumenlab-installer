@@ -41,7 +41,7 @@
             aboutToolStripMenuItem = new ToolStripMenuItem();
             TxtNumLeds = new TextBox();
             ChkCustomizeConfiguration = new CheckBox();
-            label1 = new Label();
+            LblTotalLeds = new Label();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
             menuStrip1.SuspendLayout();
@@ -168,14 +168,15 @@
             ChkCustomizeConfiguration.UseVisualStyleBackColor = true;
             ChkCustomizeConfiguration.CheckedChanged += ChkCustomizeConfiguration_CheckedChanged;
             // 
-            // label1
+            // LblTotalLeds
             // 
-            label1.AutoSize = true;
-            label1.Location = new Point(37, 177);
-            label1.Name = "label1";
-            label1.Size = new Size(64, 15);
-            label1.TabIndex = 11;
-            label1.Text = "Total LEDs:";
+            LblTotalLeds.AutoSize = true;
+            LblTotalLeds.Enabled = false;
+            LblTotalLeds.Location = new Point(37, 177);
+            LblTotalLeds.Name = "LblTotalLeds";
+            LblTotalLeds.Size = new Size(64, 15);
+            LblTotalLeds.TabIndex = 11;
+            LblTotalLeds.Text = "Total LEDs:";
             // 
             // LumenLabInstallerForm
             // 
@@ -183,7 +184,7 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = SystemColors.ControlDark;
             ClientSize = new Size(784, 461);
-            Controls.Add(label1);
+            Controls.Add(LblTotalLeds);
             Controls.Add(TxtNumLeds);
             Controls.Add(ChkCustomizeConfiguration);
             Controls.Add(button1);
@@ -223,6 +224,6 @@
         private Label LblCustomizeConfig;
         private TextBox TxtNumLeds;
         private CheckBox ChkCustomizeConfiguration;
-        private Label label1;
+        private Label LblTotalLeds;
     }
 }
