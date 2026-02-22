@@ -4,7 +4,11 @@
 Preferences preferences;
 
 static const uint32_t SERIAL_BAUD = 115200;
+#ifdef RELEASE
 static const char *NVS_NAMESPACE = "lumenlab";
+#else
+static const char *NVS_NAMESPACE = "lumenlab-dev";
+#endif
 
 String inputBuffer;
 
@@ -15,24 +19,17 @@ void dumpAll();
 void clearAll();
 void sendOK();
 void sendError(const String &msg);
+void printMenu();
 
 void setup()
 {
   Serial.begin(SERIAL_BAUD);
+  preferences.begin(NVS_NAMESPACE, false);
   while (!Serial)
   {
     delay(10);
   }
-
-  Serial.println();
-  Serial.println("=================================");
-  Serial.println("LUMENLAB PROVISIONING MODE");
-  char strBuff[20];
-  sprintf(strBuff, "Namespace: %s", NVS_NAMESPACE);
-  Serial.println(strBuff);
-  Serial.println("Commands: SET, GET, GETALL, CLEAR, REBOOT, HELP");
-  Serial.println("=================================");
-  Serial.println("READY");
+  printMenu();
 }
 
 void loop()
@@ -98,14 +95,7 @@ void processCommand(const String &cmd)
   }
   else if (cmd == "HELP")
   {
-    Serial.println();
-    Serial.println("=================================");
-    Serial.println("LUMENLAB PROVISIONING MODE");
-    char strBuff[20];
-    sprintf(strBuff, "Namespace: %s", NVS_NAMESPACE);
-    Serial.println(strBuff);
-    Serial.println("Commands: SET, GET, GETALL, CLEAR, REBOOT, HELP");
-    Serial.println("=================================");
+    printMenu();
   }
   else
   {
@@ -139,7 +129,7 @@ void writeKeyValue(const String &key, const String &value)
 
 void getKeyValue(const String &key)
 {
-  preferences.begin(NVS_NAMESPACE, true); // read-only
+  preferences.begin(NVS_NAMESPACE, true);
   String value = preferences.getString(key.c_str(), "__NOT_FOUND__");
   preferences.end();
 
@@ -149,7 +139,8 @@ void getKeyValue(const String &key)
     return;
   }
 
-  Serial.print("VALUE:");
+  Serial.print(key);
+  Serial.print("=");
   Serial.println(value);
   sendOK();
 }
@@ -216,4 +207,17 @@ void sendError(const String &msg)
 {
   Serial.print("ERROR:");
   Serial.println(msg);
+}
+
+void printMenu()
+{
+  Serial.println();
+  Serial.println("=================================");
+  Serial.println("LUMENLAB PROVISIONING MODE");
+  char strBuff[64];
+  snprintf(strBuff, sizeof(strBuff), "Namespace: %s", NVS_NAMESPACE);
+  Serial.println(strBuff);
+  Serial.println("Commands: SET, GET, GETALL, CLEAR, REBOOT, HELP");
+  Serial.println("=================================");
+  Serial.println("READY");
 }
