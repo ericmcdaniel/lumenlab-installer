@@ -1,22 +1,22 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http;
+using Microsoft.Extensions.Hosting;
+using LumenLabInstaller;
 using LumenLabInstaller.Services;
+using LumenLabInstaller.Models;
 
-namespace LumenLabInstaller
-{
-    internal static class Program
+ApplicationConfiguration.Initialize();
+
+var host = Host.CreateDefaultBuilder()
+    .ConfigureServices((context, services) =>
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
-        [STAThread]
-        static void Main()
-        {
-            ApplicationConfiguration.Initialize();
+        services.AddSingleton<InstallerContext>();
+        services.AddSingleton<DeviceDiscoveryService>();
+        services.AddSingleton<FirmwareService>();
+        services.AddHttpClient<BinaryDownloadService>();
+        services.AddTransient<LumenLabInstallerForm>();
+    })
+    .Build();
 
-            var httpClient = new HttpClient();
-            var downloadService = new BinaryDownloadService(httpClient);
-
-            ToolManager.EnsureEsptoolExists();
-            Application.Run(new LumenLabInstallerForm(downloadService));
-        }
-    }
-}
+var form = host.Services.GetRequiredService<LumenLabInstallerForm>();
+Application.Run(form);

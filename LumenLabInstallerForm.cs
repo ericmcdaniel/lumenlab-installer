@@ -1,63 +1,59 @@
 using System;
 using System.IO.Ports;
 using System.Management;
-using LumenLabInstaller.Infrastructure;
-using LumenLabInstaller.Services;
-using Humanizer;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using Humanizer;
+using LumenLabInstaller.Infrastructure;
+using LumenLabInstaller.Services;
+using LumenLabInstaller.Models;
 
 
 namespace LumenLabInstaller
 {
     public partial class LumenLabInstallerForm : Form
     {
-        private readonly IBinaryDownloadService _downloadService;
+        private readonly InstallerContext _context;
+        private readonly DeviceDiscoveryService _deviceService;
+        private readonly FirmwareService _firmwareService;
+        private readonly BinaryDownloadService _downloadService;
 
 
-        public LumenLabInstallerForm(IBinaryDownloadService downloadService)
+        public LumenLabInstallerForm(BinaryDownloadService downloadService,
+                                     InstallerContext context,
+                                     FirmwareService firmwareService,
+                                     DeviceDiscoveryService deviceService)
         {
             InitializeComponent();
             _downloadService = downloadService;
+            _context = context;
+            _firmwareService = firmwareService;
+            _deviceService = deviceService;
         }
 
-        private void LumenLabInstallerForm_Load(object sender, EventArgs e)
+        private async void LumenLabInstallerForm_Shown(object sender, EventArgs e)
         {
-            var config = ConfigManager.LoadConfig();
-            string[] ports = SerialPort.GetPortNames();
             outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
 
-            var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
+            string? port = await _deviceService.DetectLumenLabPortAsync();
+            _context.PortName = port;
 
-            string portName = String.Empty;
-
-            foreach (var device in searcher.Get())
-            {
-                string name = device["Name"]?.ToString() ?? "";
-
-                if (name.Contains("CH340") || name.Contains("CP2102") || name.Contains("FT232"))
-                {
-                    int start = name.IndexOf("(COM") + 1;
-                    int end = name.IndexOf(")", start);
-                    portName = name.Substring(start, end - start);
-                }
-            }
-
-            if (String.IsNullOrEmpty(portName))
+            if (port == null)
             {
                 outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
             }
             else
             {
-                outputBox.AppendText($"LumenLab detected on {portName}" + Environment.NewLine);
+                outputBox.AppendText($"LumenLab detected on {port}" + Environment.NewLine);
 
-                string version = ReadFirmwareVersion(portName);
+                string version = await _firmwareService.ReadFirmwareVersionAsync(port);
+                _context.FirmwareVersion = version;
+
                 outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
             }
 
             outputBox.AppendText("Scan complete." + Environment.NewLine);
-            //outputBox.AppendText($"App version: {config.Version}{Environment.NewLine}");
         }
 
         private void AppendLog(string text)
@@ -173,6 +169,17 @@ namespace LumenLabInstaller
         {
             TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
             LblTotalLeds.Enabled = !LblTotalLeds.Enabled;
+
+            TxtMacAddress.Enabled = !TxtMacAddress.Enabled;
+            LblMacAddress.Enabled = !LblMacAddress.Enabled;
+
+            TxtSerialBaud.Enabled = !TxtSerialBaud.Enabled;
+            LblSerialBaud.Enabled = !LblSerialBaud.Enabled;
+
+            TxtBound1.Enabled = !TxtBound1.Enabled;
+            TxtBound2.Enabled = !TxtBound2.Enabled;
+            TxtBound3.Enabled = !TxtBound3.Enabled;
+            LblBoundaries.Enabled = !LblBoundaries.Enabled;
         }
     }
 }

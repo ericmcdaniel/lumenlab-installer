@@ -2,7 +2,7 @@
 
 namespace LumenLabInstaller.Services
 {
-    public class BinaryDownloadService : IBinaryDownloadService
+    public class BinaryDownloadService
     {
         private readonly HttpClient _httpClient;
 

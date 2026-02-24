@@ -39,12 +39,25 @@
             exitToolStripMenuItem = new ToolStripMenuItem();
             helpToolStripMenuItem = new ToolStripMenuItem();
             aboutToolStripMenuItem = new ToolStripMenuItem();
-            TxtNumLeds = new TextBox();
             ChkCustomizeConfiguration = new CheckBox();
             LblTotalLeds = new Label();
+            LblMacAddress = new Label();
+            TxtMacAddress = new TextBox();
+            LblSerialBaud = new Label();
+            LblBoundaries = new Label();
+            TxtBound1 = new NumericUpDown();
+            TxtBound2 = new NumericUpDown();
+            TxtBound3 = new NumericUpDown();
+            TxtSerialBaud = new NumericUpDown();
+            TxtNumLeds = new NumericUpDown();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
             menuStrip1.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)TxtBound1).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)TxtBound2).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)TxtBound3).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)TxtSerialBaud).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)TxtNumLeds).BeginInit();
             SuspendLayout();
             // 
             // btnDownload
@@ -52,9 +65,9 @@
             btnDownload.Cursor = Cursors.Hand;
             btnDownload.FlatStyle = FlatStyle.System;
             btnDownload.ForeColor = SystemColors.ActiveCaptionText;
-            btnDownload.Location = new Point(579, 203);
+            btnDownload.Location = new Point(725, 217);
             btnDownload.Name = "btnDownload";
-            btnDownload.Size = new Size(195, 26);
+            btnDownload.Size = new Size(207, 26);
             btnDownload.TabIndex = 0;
             btnDownload.Text = "Install Latest Release";
             btnDownload.UseVisualStyleBackColor = true;
@@ -65,7 +78,7 @@
             pictureBox1.BackColor = Color.Transparent;
             pictureBox1.BackgroundImageLayout = ImageLayout.Stretch;
             pictureBox1.Image = (Image)resources.GetObject("pictureBox1.Image");
-            pictureBox1.Location = new Point(43, 37);
+            pictureBox1.Location = new Point(106, 51);
             pictureBox1.Name = "pictureBox1";
             pictureBox1.Size = new Size(277, 75);
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
@@ -80,28 +93,28 @@
             outputBox.Dock = DockStyle.Bottom;
             outputBox.Font = new Font("Courier New", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
             outputBox.ForeColor = SystemColors.Window;
-            outputBox.Location = new Point(0, 260);
+            outputBox.Location = new Point(0, 429);
             outputBox.Multiline = true;
             outputBox.Name = "outputBox";
             outputBox.ReadOnly = true;
             outputBox.ScrollBars = ScrollBars.Both;
-            outputBox.Size = new Size(784, 201);
+            outputBox.Size = new Size(962, 192);
             outputBox.TabIndex = 2;
             outputBox.WordWrap = false;
             // 
             // dataGridView1
             // 
             dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView1.Location = new Point(379, 37);
+            dataGridView1.Location = new Point(500, 51);
             dataGridView1.Name = "dataGridView1";
-            dataGridView1.Size = new Size(395, 150);
+            dataGridView1.Size = new Size(432, 150);
             dataGridView1.TabIndex = 3;
             // 
             // button1
             // 
-            button1.Location = new Point(379, 203);
+            button1.Location = new Point(500, 217);
             button1.Name = "button1";
-            button1.Size = new Size(179, 26);
+            button1.Size = new Size(204, 26);
             button1.TabIndex = 4;
             button1.Text = "button1";
             button1.UseVisualStyleBackColor = true;
@@ -112,7 +125,7 @@
             menuStrip1.Items.AddRange(new ToolStripItem[] { fileToolStripMenuItem, helpToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
-            menuStrip1.Size = new Size(784, 24);
+            menuStrip1.Size = new Size(962, 24);
             menuStrip1.TabIndex = 7;
             menuStrip1.Text = "menuStrip1";
             // 
@@ -143,24 +156,12 @@
             aboutToolStripMenuItem.Size = new Size(107, 22);
             aboutToolStripMenuItem.Text = "About";
             // 
-            // TxtNumLeds
-            // 
-            TxtNumLeds.BackColor = SystemColors.MenuBar;
-            TxtNumLeds.Enabled = false;
-            TxtNumLeds.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtNumLeds.Location = new Point(104, 172);
-            TxtNumLeds.Name = "TxtNumLeds";
-            TxtNumLeds.PlaceholderText = "300";
-            TxtNumLeds.Size = new Size(38, 25);
-            TxtNumLeds.TabIndex = 10;
-            TxtNumLeds.Text = "300";
-            // 
             // ChkCustomizeConfiguration
             // 
             ChkCustomizeConfiguration.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             ChkCustomizeConfiguration.AutoSize = true;
             ChkCustomizeConfiguration.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            ChkCustomizeConfiguration.Location = new Point(93, 130);
+            ChkCustomizeConfiguration.Location = new Point(160, 167);
             ChkCustomizeConfiguration.Name = "ChkCustomizeConfiguration";
             ChkCustomizeConfiguration.Size = new Size(170, 21);
             ChkCustomizeConfiguration.TabIndex = 9;
@@ -172,20 +173,125 @@
             // 
             LblTotalLeds.AutoSize = true;
             LblTotalLeds.Enabled = false;
-            LblTotalLeds.Location = new Point(37, 177);
+            LblTotalLeds.Location = new Point(105, 199);
             LblTotalLeds.Name = "LblTotalLeds";
             LblTotalLeds.Size = new Size(64, 15);
             LblTotalLeds.TabIndex = 11;
             LblTotalLeds.Text = "Total LEDs:";
+            // 
+            // LblMacAddress
+            // 
+            LblMacAddress.AutoSize = true;
+            LblMacAddress.Enabled = false;
+            LblMacAddress.Location = new Point(105, 230);
+            LblMacAddress.Name = "LblMacAddress";
+            LblMacAddress.Size = new Size(158, 15);
+            LblMacAddress.TabIndex = 12;
+            LblMacAddress.Text = "PS3 controller MAC Address:";
+            // 
+            // TxtMacAddress
+            // 
+            TxtMacAddress.Enabled = false;
+            TxtMacAddress.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            TxtMacAddress.Location = new Point(266, 226);
+            TxtMacAddress.Name = "TxtMacAddress";
+            TxtMacAddress.PlaceholderText = "00:00:00:00:00";
+            TxtMacAddress.Size = new Size(130, 25);
+            TxtMacAddress.TabIndex = 13;
+            TxtMacAddress.Text = "00:00:00:00:00";
+            // 
+            // LblSerialBaud
+            // 
+            LblSerialBaud.AutoSize = true;
+            LblSerialBaud.Enabled = false;
+            LblSerialBaud.Location = new Point(105, 261);
+            LblSerialBaud.Name = "LblSerialBaud";
+            LblSerialBaud.Size = new Size(68, 15);
+            LblSerialBaud.TabIndex = 14;
+            LblSerialBaud.Text = "Serial Baud:";
+            // 
+            // LblBoundaries
+            // 
+            LblBoundaries.AutoSize = true;
+            LblBoundaries.Enabled = false;
+            LblBoundaries.Location = new Point(105, 291);
+            LblBoundaries.Name = "LblBoundaries";
+            LblBoundaries.Size = new Size(69, 15);
+            LblBoundaries.TabIndex = 16;
+            LblBoundaries.Text = "Boundaries:";
+            // 
+            // TxtBound1
+            // 
+            TxtBound1.Enabled = false;
+            TxtBound1.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            TxtBound1.Location = new Point(190, 287);
+            TxtBound1.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
+            TxtBound1.Name = "TxtBound1";
+            TxtBound1.Size = new Size(65, 25);
+            TxtBound1.TabIndex = 17;
+            TxtBound1.Value = new decimal(new int[] { 75, 0, 0, 0 });
+            // 
+            // TxtBound2
+            // 
+            TxtBound2.Enabled = false;
+            TxtBound2.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            TxtBound2.Location = new Point(260, 287);
+            TxtBound2.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
+            TxtBound2.Name = "TxtBound2";
+            TxtBound2.Size = new Size(65, 25);
+            TxtBound2.TabIndex = 18;
+            TxtBound2.Value = new decimal(new int[] { 150, 0, 0, 0 });
+            // 
+            // TxtBound3
+            // 
+            TxtBound3.Enabled = false;
+            TxtBound3.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            TxtBound3.Location = new Point(331, 287);
+            TxtBound3.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
+            TxtBound3.Name = "TxtBound3";
+            TxtBound3.Size = new Size(65, 25);
+            TxtBound3.TabIndex = 19;
+            TxtBound3.Value = new decimal(new int[] { 225, 0, 0, 0 });
+            // 
+            // TxtSerialBaud
+            // 
+            TxtSerialBaud.Enabled = false;
+            TxtSerialBaud.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            TxtSerialBaud.Increment = new decimal(new int[] { 100, 0, 0, 0 });
+            TxtSerialBaud.Location = new Point(266, 256);
+            TxtSerialBaud.Maximum = new decimal(new int[] { 1000000, 0, 0, 0 });
+            TxtSerialBaud.Name = "TxtSerialBaud";
+            TxtSerialBaud.Size = new Size(130, 25);
+            TxtSerialBaud.TabIndex = 20;
+            TxtSerialBaud.Value = new decimal(new int[] { 921600, 0, 0, 0 });
+            // 
+            // TxtNumLeds
+            // 
+            TxtNumLeds.Enabled = false;
+            TxtNumLeds.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            TxtNumLeds.Location = new Point(266, 195);
+            TxtNumLeds.Maximum = new decimal(new int[] { 3000, 0, 0, 0 });
+            TxtNumLeds.Name = "TxtNumLeds";
+            TxtNumLeds.Size = new Size(130, 25);
+            TxtNumLeds.TabIndex = 21;
+            TxtNumLeds.Value = new decimal(new int[] { 300, 0, 0, 0 });
             // 
             // LumenLabInstallerForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = SystemColors.ControlDark;
-            ClientSize = new Size(784, 461);
-            Controls.Add(LblTotalLeds);
+            ClientSize = new Size(962, 621);
             Controls.Add(TxtNumLeds);
+            Controls.Add(TxtSerialBaud);
+            Controls.Add(TxtBound3);
+            Controls.Add(TxtBound2);
+            Controls.Add(TxtBound1);
+            Controls.Add(LblBoundaries);
+            Controls.Add(LblSerialBaud);
+            Controls.Add(TxtMacAddress);
+            Controls.Add(LblMacAddress);
+            Controls.Add(LblTotalLeds);
             Controls.Add(ChkCustomizeConfiguration);
             Controls.Add(button1);
             Controls.Add(dataGridView1);
@@ -200,11 +306,16 @@
             Name = "LumenLabInstallerForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "LumenLab Installer";
-            Load += LumenLabInstallerForm_Load;
+            Load += LumenLabInstallerForm_Shown;
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
             ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)TxtBound1).EndInit();
+            ((System.ComponentModel.ISupportInitialize)TxtBound2).EndInit();
+            ((System.ComponentModel.ISupportInitialize)TxtBound3).EndInit();
+            ((System.ComponentModel.ISupportInitialize)TxtSerialBaud).EndInit();
+            ((System.ComponentModel.ISupportInitialize)TxtNumLeds).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -222,8 +333,16 @@
         private ToolStripMenuItem helpToolStripMenuItem;
         private ToolStripMenuItem aboutToolStripMenuItem;
         private Label LblCustomizeConfig;
-        private TextBox TxtNumLeds;
         private CheckBox ChkCustomizeConfiguration;
         private Label LblTotalLeds;
+        private Label LblMacAddress;
+        private TextBox TxtMacAddress;
+        private Label LblSerialBaud;
+        private Label LblBoundaries;
+        private NumericUpDown TxtBound1;
+        private NumericUpDown TxtBound2;
+        private NumericUpDown TxtBound3;
+        private NumericUpDown TxtSerialBaud;
+        private NumericUpDown TxtNumLeds;
     }
 }

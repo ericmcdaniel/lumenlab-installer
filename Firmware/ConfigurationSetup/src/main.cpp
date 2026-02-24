@@ -153,11 +153,9 @@ void dumpAll()
   Serial.println("BEGIN_DUMP");
 
   const char *knownKeys[] = {
-      "version",
       "macAddress",
       "numLeds",
       "serialBaud",
-      "boundary_0",
       "boundary_1",
       "boundary_2",
       "boundary_3"};
