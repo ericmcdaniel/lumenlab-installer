@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(LumenLabInstallerForm));
             btnDownload = new Button();
             pictureBox1 = new PictureBox();
@@ -37,6 +38,8 @@
             menuStrip1 = new MenuStrip();
             fileToolStripMenuItem = new ToolStripMenuItem();
             exitToolStripMenuItem = new ToolStripMenuItem();
+            viewToolStripMenuItem = new ToolStripMenuItem();
+            toggleDebugWindowToolStripMenuItem = new ToolStripMenuItem();
             helpToolStripMenuItem = new ToolStripMenuItem();
             aboutToolStripMenuItem = new ToolStripMenuItem();
             ChkCustomizeConfiguration = new CheckBox();
@@ -50,6 +53,9 @@
             TxtBound3 = new NumericUpDown();
             TxtSerialBaud = new NumericUpDown();
             TxtNumLeds = new NumericUpDown();
+            contextMenuStrip1 = new ContextMenuStrip(components);
+            groupBox1 = new GroupBox();
+            LblLatestRelease = new Label();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
             menuStrip1.SuspendLayout();
@@ -58,6 +64,7 @@
             ((System.ComponentModel.ISupportInitialize)TxtBound3).BeginInit();
             ((System.ComponentModel.ISupportInitialize)TxtSerialBaud).BeginInit();
             ((System.ComponentModel.ISupportInitialize)TxtNumLeds).BeginInit();
+            groupBox1.SuspendLayout();
             SuspendLayout();
             // 
             // btnDownload
@@ -93,12 +100,12 @@
             outputBox.Dock = DockStyle.Bottom;
             outputBox.Font = new Font("Courier New", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
             outputBox.ForeColor = SystemColors.Window;
-            outputBox.Location = new Point(0, 429);
+            outputBox.Location = new Point(0, 421);
             outputBox.Multiline = true;
             outputBox.Name = "outputBox";
             outputBox.ReadOnly = true;
             outputBox.ScrollBars = ScrollBars.Both;
-            outputBox.Size = new Size(962, 192);
+            outputBox.Size = new Size(962, 200);
             outputBox.TabIndex = 2;
             outputBox.WordWrap = false;
             // 
@@ -122,7 +129,7 @@
             // 
             // menuStrip1
             // 
-            menuStrip1.Items.AddRange(new ToolStripItem[] { fileToolStripMenuItem, helpToolStripMenuItem });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { fileToolStripMenuItem, viewToolStripMenuItem, helpToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new Size(962, 24);
@@ -143,6 +150,22 @@
             exitToolStripMenuItem.Text = "Exit";
             exitToolStripMenuItem.Click += exitToolStripMenuItem_Click;
             // 
+            // viewToolStripMenuItem
+            // 
+            viewToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { toggleDebugWindowToolStripMenuItem });
+            viewToolStripMenuItem.Name = "viewToolStripMenuItem";
+            viewToolStripMenuItem.Size = new Size(44, 20);
+            viewToolStripMenuItem.Text = "View";
+            // 
+            // toggleDebugWindowToolStripMenuItem
+            // 
+            toggleDebugWindowToolStripMenuItem.Checked = true;
+            toggleDebugWindowToolStripMenuItem.CheckState = CheckState.Checked;
+            toggleDebugWindowToolStripMenuItem.Name = "toggleDebugWindowToolStripMenuItem";
+            toggleDebugWindowToolStripMenuItem.Size = new Size(162, 22);
+            toggleDebugWindowToolStripMenuItem.Text = "Verbose Window";
+            toggleDebugWindowToolStripMenuItem.Click += toggleDebugWindowToolStripMenuItem_Click;
+            // 
             // helpToolStripMenuItem
             // 
             helpToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { aboutToolStripMenuItem });
@@ -161,11 +184,14 @@
             ChkCustomizeConfiguration.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             ChkCustomizeConfiguration.AutoSize = true;
             ChkCustomizeConfiguration.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            ChkCustomizeConfiguration.Location = new Point(160, 167);
+            ChkCustomizeConfiguration.Location = new Point(97, -11);
+            ChkCustomizeConfiguration.Margin = new Padding(10);
             ChkCustomizeConfiguration.Name = "ChkCustomizeConfiguration";
-            ChkCustomizeConfiguration.Size = new Size(170, 21);
+            ChkCustomizeConfiguration.Padding = new Padding(10);
+            ChkCustomizeConfiguration.Size = new Size(190, 41);
             ChkCustomizeConfiguration.TabIndex = 9;
             ChkCustomizeConfiguration.Text = "Customize Configuration";
+            ChkCustomizeConfiguration.TextAlign = ContentAlignment.MiddleCenter;
             ChkCustomizeConfiguration.UseVisualStyleBackColor = true;
             ChkCustomizeConfiguration.CheckedChanged += ChkCustomizeConfiguration_CheckedChanged;
             // 
@@ -173,7 +199,7 @@
             // 
             LblTotalLeds.AutoSize = true;
             LblTotalLeds.Enabled = false;
-            LblTotalLeds.Location = new Point(105, 199);
+            LblTotalLeds.Location = new Point(40, 47);
             LblTotalLeds.Name = "LblTotalLeds";
             LblTotalLeds.Size = new Size(64, 15);
             LblTotalLeds.TabIndex = 11;
@@ -183,7 +209,7 @@
             // 
             LblMacAddress.AutoSize = true;
             LblMacAddress.Enabled = false;
-            LblMacAddress.Location = new Point(105, 230);
+            LblMacAddress.Location = new Point(40, 78);
             LblMacAddress.Name = "LblMacAddress";
             LblMacAddress.Size = new Size(158, 15);
             LblMacAddress.TabIndex = 12;
@@ -193,7 +219,7 @@
             // 
             TxtMacAddress.Enabled = false;
             TxtMacAddress.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtMacAddress.Location = new Point(266, 226);
+            TxtMacAddress.Location = new Point(201, 74);
             TxtMacAddress.Name = "TxtMacAddress";
             TxtMacAddress.PlaceholderText = "00:00:00:00:00";
             TxtMacAddress.Size = new Size(130, 25);
@@ -204,7 +230,7 @@
             // 
             LblSerialBaud.AutoSize = true;
             LblSerialBaud.Enabled = false;
-            LblSerialBaud.Location = new Point(105, 261);
+            LblSerialBaud.Location = new Point(40, 109);
             LblSerialBaud.Name = "LblSerialBaud";
             LblSerialBaud.Size = new Size(68, 15);
             LblSerialBaud.TabIndex = 14;
@@ -214,7 +240,7 @@
             // 
             LblBoundaries.AutoSize = true;
             LblBoundaries.Enabled = false;
-            LblBoundaries.Location = new Point(105, 291);
+            LblBoundaries.Location = new Point(40, 139);
             LblBoundaries.Name = "LblBoundaries";
             LblBoundaries.Size = new Size(69, 15);
             LblBoundaries.TabIndex = 16;
@@ -224,7 +250,7 @@
             // 
             TxtBound1.Enabled = false;
             TxtBound1.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtBound1.Location = new Point(190, 287);
+            TxtBound1.Location = new Point(125, 135);
             TxtBound1.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
             TxtBound1.Name = "TxtBound1";
             TxtBound1.Size = new Size(65, 25);
@@ -235,7 +261,7 @@
             // 
             TxtBound2.Enabled = false;
             TxtBound2.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtBound2.Location = new Point(260, 287);
+            TxtBound2.Location = new Point(195, 135);
             TxtBound2.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
             TxtBound2.Name = "TxtBound2";
             TxtBound2.Size = new Size(65, 25);
@@ -246,7 +272,7 @@
             // 
             TxtBound3.Enabled = false;
             TxtBound3.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtBound3.Location = new Point(331, 287);
+            TxtBound3.Location = new Point(266, 135);
             TxtBound3.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
             TxtBound3.Name = "TxtBound3";
             TxtBound3.Size = new Size(65, 25);
@@ -258,7 +284,7 @@
             TxtSerialBaud.Enabled = false;
             TxtSerialBaud.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
             TxtSerialBaud.Increment = new decimal(new int[] { 100, 0, 0, 0 });
-            TxtSerialBaud.Location = new Point(266, 256);
+            TxtSerialBaud.Location = new Point(201, 104);
             TxtSerialBaud.Maximum = new decimal(new int[] { 1000000, 0, 0, 0 });
             TxtSerialBaud.Name = "TxtSerialBaud";
             TxtSerialBaud.Size = new Size(130, 25);
@@ -269,12 +295,46 @@
             // 
             TxtNumLeds.Enabled = false;
             TxtNumLeds.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtNumLeds.Location = new Point(266, 195);
+            TxtNumLeds.Location = new Point(201, 43);
             TxtNumLeds.Maximum = new decimal(new int[] { 3000, 0, 0, 0 });
             TxtNumLeds.Name = "TxtNumLeds";
             TxtNumLeds.Size = new Size(130, 25);
             TxtNumLeds.TabIndex = 21;
             TxtNumLeds.Value = new decimal(new int[] { 300, 0, 0, 0 });
+            // 
+            // contextMenuStrip1
+            // 
+            contextMenuStrip1.Name = "contextMenuStrip1";
+            contextMenuStrip1.Size = new Size(61, 4);
+            // 
+            // groupBox1
+            // 
+            groupBox1.Controls.Add(ChkCustomizeConfiguration);
+            groupBox1.Controls.Add(LblTotalLeds);
+            groupBox1.Controls.Add(TxtNumLeds);
+            groupBox1.Controls.Add(LblMacAddress);
+            groupBox1.Controls.Add(TxtSerialBaud);
+            groupBox1.Controls.Add(TxtMacAddress);
+            groupBox1.Controls.Add(TxtBound3);
+            groupBox1.Controls.Add(LblSerialBaud);
+            groupBox1.Controls.Add(TxtBound2);
+            groupBox1.Controls.Add(LblBoundaries);
+            groupBox1.Controls.Add(TxtBound1);
+            groupBox1.Location = new Point(63, 208);
+            groupBox1.Name = "groupBox1";
+            groupBox1.Size = new Size(368, 181);
+            groupBox1.TabIndex = 23;
+            groupBox1.TabStop = false;
+            // 
+            // LblLatestRelease
+            // 
+            LblLatestRelease.AutoSize = true;
+            LblLatestRelease.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            LblLatestRelease.Location = new Point(63, 152);
+            LblLatestRelease.Name = "LblLatestRelease";
+            LblLatestRelease.Size = new Size(121, 21);
+            LblLatestRelease.TabIndex = 24;
+            LblLatestRelease.Text = "Latest Release: -";
             // 
             // LumenLabInstallerForm
             // 
@@ -282,17 +342,8 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = SystemColors.ControlDark;
             ClientSize = new Size(962, 621);
-            Controls.Add(TxtNumLeds);
-            Controls.Add(TxtSerialBaud);
-            Controls.Add(TxtBound3);
-            Controls.Add(TxtBound2);
-            Controls.Add(TxtBound1);
-            Controls.Add(LblBoundaries);
-            Controls.Add(LblSerialBaud);
-            Controls.Add(TxtMacAddress);
-            Controls.Add(LblMacAddress);
-            Controls.Add(LblTotalLeds);
-            Controls.Add(ChkCustomizeConfiguration);
+            Controls.Add(LblLatestRelease);
+            Controls.Add(groupBox1);
             Controls.Add(button1);
             Controls.Add(dataGridView1);
             Controls.Add(outputBox);
@@ -316,6 +367,8 @@
             ((System.ComponentModel.ISupportInitialize)TxtBound3).EndInit();
             ((System.ComponentModel.ISupportInitialize)TxtSerialBaud).EndInit();
             ((System.ComponentModel.ISupportInitialize)TxtNumLeds).EndInit();
+            groupBox1.ResumeLayout(false);
+            groupBox1.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -344,5 +397,10 @@
         private NumericUpDown TxtBound3;
         private NumericUpDown TxtSerialBaud;
         private NumericUpDown TxtNumLeds;
+        private ContextMenuStrip contextMenuStrip1;
+        private GroupBox groupBox1;
+        private Label LblLatestRelease;
+        private ToolStripMenuItem viewToolStripMenuItem;
+        private ToolStripMenuItem toggleDebugWindowToolStripMenuItem;
     }
 }

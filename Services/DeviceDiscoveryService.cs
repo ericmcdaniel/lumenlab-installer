@@ -14,8 +14,7 @@ namespace LumenLabInstaller.Services
         {
             return Task.Run(() =>
             {
-                var searcher = new ManagementObjectSearcher(
-                    "SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
+                var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
 
                 foreach (var device in searcher.Get())
                 {

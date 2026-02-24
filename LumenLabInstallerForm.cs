@@ -25,35 +25,63 @@ namespace LumenLabInstaller
                                      FirmwareService firmwareService,
                                      DeviceDiscoveryService deviceService)
         {
-            InitializeComponent();
             _downloadService = downloadService;
             _context = context;
             _firmwareService = firmwareService;
             _deviceService = deviceService;
+            InitializeComponent();
         }
 
         private async void LumenLabInstallerForm_Shown(object sender, EventArgs e)
         {
-            outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
-
-            string? port = await _deviceService.DetectLumenLabPortAsync();
-            _context.PortName = port;
-
-            if (port == null)
+            try
             {
-                outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
+                var releaseService = new GitHubReleaseService();
+                var releases = await releaseService.GetReleasesAsync("ericmcdaniel", "LumenLab");
+
+                //_availableReleases = releases;
+                LblLatestRelease.Text = LblLatestRelease.Text.Substring(0, LblLatestRelease.Text.Length - 1);
+                LblLatestRelease.Text += releases[0].TagName;
+
+                foreach (var release in releases)
+                {
+                    outputBox.AppendText($"{release.TagName} - {release.PublishedAt}" + Environment.NewLine);
+                    foreach (var asset in release.Assets)
+                    {
+                        outputBox.AppendText($"  Asset: {asset.Name} -> {asset.BrowserDownloadUrl}" + Environment.NewLine);
+                    }
+                }
+
+                // PopulateReleaseTable(releases);
+
+                outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
+
+                string? port = await _deviceService.DetectLumenLabPortAsync();
+                _context.PortName = port;
+
+                if (port == null)
+                {
+                    outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
+                }
+                else
+                {
+                    outputBox.AppendText($"LumenLab detected on {port}" + Environment.NewLine);
+
+                    string version = await _firmwareService.ReadFirmwareVersionAsync(port);
+                    _context.FirmwareVersion = version;
+
+                    outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
+                }
+
+                outputBox.AppendText("Scan complete." + Environment.NewLine);
             }
-            else
+            catch (Exception ex)
             {
-                outputBox.AppendText($"LumenLab detected on {port}" + Environment.NewLine);
-
-                string version = await _firmwareService.ReadFirmwareVersionAsync(port);
-                _context.FirmwareVersion = version;
-
-                outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
+                MessageBox.Show($"Error retrieving releases:\n{ex.Message}",
+                                "GitHub API Error",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Error);
             }
-
-            outputBox.AppendText("Scan complete." + Environment.NewLine);
         }
 
         private void AppendLog(string text)
@@ -180,6 +208,20 @@ namespace LumenLabInstaller
             TxtBound2.Enabled = !TxtBound2.Enabled;
             TxtBound3.Enabled = !TxtBound3.Enabled;
             LblBoundaries.Enabled = !LblBoundaries.Enabled;
+        }
+
+        private void toggleDebugWindowToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            toggleDebugWindowToolStripMenuItem.Checked = !toggleDebugWindowToolStripMenuItem.Checked;
+            outputBox.Visible = !outputBox.Visible;
+            if (outputBox.Visible)
+            {
+                this.Size = new System.Drawing.Size(978, 660);
+            }
+            else
+            {
+                this.Size = new System.Drawing.Size(978, 460);
+            }
         }
     }
 }
