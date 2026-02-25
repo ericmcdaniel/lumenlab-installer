@@ -8,6 +8,7 @@ using Humanizer;
 using LumenLabInstaller.Infrastructure;
 using LumenLabInstaller.Services;
 using LumenLabInstaller.Models;
+using System.Reflection;
 
 
 namespace LumenLabInstaller
@@ -85,7 +86,7 @@ namespace LumenLabInstaller
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error retrieving releases:\n{ex.Message}",
+                MessageBox.Show($"Error retrieving releases:{Environment.NewLine}{ex.Message}",
                                 "GitHub API Error",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Error);
@@ -112,15 +113,14 @@ namespace LumenLabInstaller
 
             _releaseBindingSource.DataSource = gridRows;
 
-            LblLatestRelease.Text = LblLatestRelease.Text.Substring(0, LblLatestRelease.Text.Length - 1);
-            LblLatestRelease.Text += releases[0].TagName;
+            LblLatestRelease.Text = releases[0].TagName;
 
             foreach (var release in releases)
             {
-                outputBox.AppendText($"{release.TagName} - {release.PublishedAt}" + Environment.NewLine);
+                outputBox.AppendText($"{release.TagName} - {release.PublishedAt}{Environment.NewLine}");
                 foreach (var asset in release.Assets)
                 {
-                    outputBox.AppendText($"  Asset: {asset.Name} -> {asset.BrowserDownloadUrl}" + Environment.NewLine);
+                    outputBox.AppendText($"  Asset: {asset.Name} -> {asset.BrowserDownloadUrl}{Environment.NewLine}");
                 }
             }
 
@@ -132,9 +132,9 @@ namespace LumenLabInstaller
             BtnSync.Enabled = false;
             this.UseWaitCursor = true;
             BtnFlashFirmware.Enabled = false;
-            LblInstalledVersion.Text = "Currently Installed: -";
+            LblInstalledVersion.Text = "N/A";
 
-            outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
+            outputBox.AppendText($"Scanning USB ports to find LumenLab.{Environment.NewLine}");
 
             string? port = await _deviceService.DetectLumenLabPortAsync();
             _context.PortName = port;
@@ -150,13 +150,13 @@ namespace LumenLabInstaller
                 string version = await _firmwareService.ReadFirmwareVersionAsync(port);
                 _context.FirmwareVersion = new Version(version.Substring(1));
 
-                LblInstalledVersion.Text = "Currently Installed: v" + _context.FirmwareVersion.ToString();
+                LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";
 
-                outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
+                outputBox.AppendText($"{version}{Environment.NewLine}");
                 BtnFlashFirmware.Enabled = true;
             }
 
-            outputBox.AppendText("Scan complete." + Environment.NewLine);
+            outputBox.AppendText($"Scan complete.{Environment.NewLine}");
             BtnSync.Enabled = true;
             this.UseWaitCursor = false;
         }
@@ -262,13 +262,11 @@ namespace LumenLabInstaller
             outputBox.Visible = !outputBox.Visible;
             if (outputBox.Visible)
             {
-                //this.Size = new System.Drawing.Size(960, 605);
-                this.Height += 200;
+                this.Height += outputBox.Height;
             }
             else
             {
-                //this.Size = new System.Drawing.Size(960, 405);
-                this.Height -= 200;
+                this.Height -= outputBox.Height;
             }
         }
     }

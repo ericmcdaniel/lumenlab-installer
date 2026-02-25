@@ -11,7 +11,28 @@
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishTrimmed>false</PublishTrimmed>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
   </PropertyGroup>
+
+  <Target Name="BuildNvsWriterFirmware" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release'">
+    <Exec WorkingDirectory="Firmware\ConfigurationSetup" Command="pio run -e release" />
+  </Target>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Firmware\ConfigurationSetup\.pio\build\release\firmware.bin">
+      <LogicalName>Firmware.firmware.bin</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Firmware\ConfigurationSetup\.pio\build\release\bootloader.bin">
+      <LogicalName>Firmware.bootloader.bin</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Firmware\ConfigurationSetup\.pio\build\release\partitions.bin">
+      <LogicalName>Firmware.partitions.bin</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
 
   <ItemGroup>
     <None Remove="Firmware\esptool.exe" />

@@ -59,6 +59,8 @@
             groupBox1 = new GroupBox();
             LblInstalledVersion = new RichTextBox();
             LblLatestRelease = new RichTextBox();
+            label1 = new Label();
+            label2 = new Label();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)DgvGitHubReleases).BeginInit();
             menuStrip1.SuspendLayout();
@@ -349,22 +351,44 @@
             LblInstalledVersion.BackColor = SystemColors.ControlDark;
             LblInstalledVersion.BorderStyle = BorderStyle.None;
             LblInstalledVersion.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            LblInstalledVersion.Location = new Point(512, 78);
+            LblInstalledVersion.Location = new Point(600, 81);
             LblInstalledVersion.Name = "LblInstalledVersion";
-            LblInstalledVersion.Size = new Size(249, 21);
+            LblInstalledVersion.Size = new Size(142, 21);
             LblInstalledVersion.TabIndex = 25;
-            LblInstalledVersion.Text = "Currently Installed: -";
+            LblInstalledVersion.Text = "N/A";
             // 
             // LblLatestRelease
             // 
             LblLatestRelease.BackColor = SystemColors.ControlDark;
             LblLatestRelease.BorderStyle = BorderStyle.None;
             LblLatestRelease.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            LblLatestRelease.Location = new Point(526, 105);
+            LblLatestRelease.Location = new Point(600, 105);
             LblLatestRelease.Name = "LblLatestRelease";
-            LblLatestRelease.Size = new Size(235, 21);
+            LblLatestRelease.Size = new Size(142, 21);
             LblLatestRelease.TabIndex = 26;
-            LblLatestRelease.Text = "Latest Available: -";
+            LblLatestRelease.Text = "N/A";
+            // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            label1.Location = new Point(492, 83);
+            label1.Margin = new Padding(0);
+            label1.Name = "label1";
+            label1.Size = new Size(106, 17);
+            label1.TabIndex = 27;
+            label1.Text = "Current Installed:";
+            // 
+            // label2
+            // 
+            label2.AutoSize = true;
+            label2.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            label2.Location = new Point(497, 107);
+            label2.Margin = new Padding(0);
+            label2.Name = "label2";
+            label2.Size = new Size(101, 17);
+            label2.TabIndex = 28;
+            label2.Text = "Latest Available:";
             // 
             // LumenLabInstallerForm
             // 
@@ -372,6 +396,8 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = SystemColors.ControlDark;
             ClientSize = new Size(944, 566);
+            Controls.Add(label2);
+            Controls.Add(label1);
             Controls.Add(LblLatestRelease);
             Controls.Add(LblInstalledVersion);
             Controls.Add(groupBox1);
@@ -436,5 +462,7 @@
         private RichTextBox LblLatestRelease;
         private ToolStripSeparator toolStripSeparator1;
         private ToolStripMenuItem loadConfigToolStripMenuItem;
+        private Label label1;
+        private Label label2;
     }
 }
