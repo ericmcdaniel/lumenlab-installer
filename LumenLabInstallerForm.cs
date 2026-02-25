@@ -19,6 +19,9 @@ namespace LumenLabInstaller
         private readonly FirmwareService _firmwareService;
         private readonly BinaryDownloadService _downloadService;
 
+        private List<GitHubRelease> _availableReleases = new();
+        private BindingSource _releaseBindingSource = new();
+
 
         public LumenLabInstallerForm(BinaryDownloadService downloadService,
                                      InstallerContext context,
@@ -30,50 +33,55 @@ namespace LumenLabInstaller
             _firmwareService = firmwareService;
             _deviceService = deviceService;
             InitializeComponent();
+            ConfigureReleaseGrid();
+        }
+
+        private void ConfigureReleaseGrid()
+        {
+            DgvGitHubReleases.AutoGenerateColumns = false;
+            DgvGitHubReleases.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            DgvGitHubReleases.MultiSelect = false;
+            DgvGitHubReleases.ReadOnly = true;
+            DgvGitHubReleases.AllowUserToAddRows = false;
+            DgvGitHubReleases.AllowUserToDeleteRows = false;
+
+            DgvGitHubReleases.Columns.Clear();
+
+            DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = "TagName",
+                HeaderText = "Version",
+                Width = 60
+            });
+
+            DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = "Name",
+                HeaderText = "Release Name",
+                Width = 230
+            });
+
+            DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = "PublishedAt",
+                HeaderText = "Published",
+                DefaultCellStyle = new DataGridViewCellStyle
+                {
+                    Format = "MM/dd/yyyy"
+                }
+            });
+
+            DgvGitHubReleases.DataSource = _releaseBindingSource;
         }
 
         private async void LumenLabInstallerForm_Shown(object sender, EventArgs e)
         {
+            this.UseWaitCursor = true;
+            BtnFlashFirmware.Enabled = false;
             try
             {
-                var releaseService = new GitHubReleaseService();
-                var releases = await releaseService.GetReleasesAsync("ericmcdaniel", "LumenLab");
-
-                //_availableReleases = releases;
-                LblLatestRelease.Text = LblLatestRelease.Text.Substring(0, LblLatestRelease.Text.Length - 1);
-                LblLatestRelease.Text += releases[0].TagName;
-
-                foreach (var release in releases)
-                {
-                    outputBox.AppendText($"{release.TagName} - {release.PublishedAt}" + Environment.NewLine);
-                    foreach (var asset in release.Assets)
-                    {
-                        outputBox.AppendText($"  Asset: {asset.Name} -> {asset.BrowserDownloadUrl}" + Environment.NewLine);
-                    }
-                }
-
-                // PopulateReleaseTable(releases);
-
-                outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
-
-                string? port = await _deviceService.DetectLumenLabPortAsync();
-                _context.PortName = port;
-
-                if (port == null)
-                {
-                    outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
-                }
-                else
-                {
-                    outputBox.AppendText($"LumenLab detected on {port}" + Environment.NewLine);
-
-                    string version = await _firmwareService.ReadFirmwareVersionAsync(port);
-                    _context.FirmwareVersion = version;
-
-                    outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
-                }
-
-                outputBox.AppendText("Scan complete." + Environment.NewLine);
+                await QueryGitHub();
+                await ReadDevice();
             }
             catch (Exception ex)
             {
@@ -82,6 +90,75 @@ namespace LumenLabInstaller
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Error);
             }
+        }
+
+        private async Task QueryGitHub()
+        {
+            var releaseService = new GitHubReleaseService();
+            var releases = await releaseService.GetReleasesAsync();
+
+            _availableReleases = releases;
+
+            var gridRows = releases
+                .OrderByDescending(r => r.PublishedAt)
+                .Select(r => new ReleaseGridRow
+                {
+                    TagName = r.TagName,
+                    Name = r.Name.Substring(r.Name.IndexOf("-") + 2),
+                    PublishedAt = r.PublishedAt,
+                    Release = r
+                })
+                .ToList();
+
+            _releaseBindingSource.DataSource = gridRows;
+
+            LblLatestRelease.Text = LblLatestRelease.Text.Substring(0, LblLatestRelease.Text.Length - 1);
+            LblLatestRelease.Text += releases[0].TagName;
+
+            foreach (var release in releases)
+            {
+                outputBox.AppendText($"{release.TagName} - {release.PublishedAt}" + Environment.NewLine);
+                foreach (var asset in release.Assets)
+                {
+                    outputBox.AppendText($"  Asset: {asset.Name} -> {asset.BrowserDownloadUrl}" + Environment.NewLine);
+                }
+            }
+
+            // PopulateReleaseTable(releases);
+        }
+
+        private async Task ReadDevice()
+        {
+            BtnSync.Enabled = false;
+            this.UseWaitCursor = true;
+            BtnFlashFirmware.Enabled = false;
+            LblInstalledVersion.Text = "Currently Installed: -";
+
+            outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
+
+            string? port = await _deviceService.DetectLumenLabPortAsync();
+            _context.PortName = port;
+
+            if (port == null)
+            {
+                outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
+            }
+            else
+            {
+                outputBox.AppendText($"LumenLab detected on {port}" + Environment.NewLine);
+
+                string version = await _firmwareService.ReadFirmwareVersionAsync(port);
+                _context.FirmwareVersion = new Version(version.Substring(1));
+
+                LblInstalledVersion.Text = "Currently Installed: v" + _context.FirmwareVersion.ToString();
+
+                outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
+                BtnFlashFirmware.Enabled = true;
+            }
+
+            outputBox.AppendText("Scan complete." + Environment.NewLine);
+            BtnSync.Enabled = true;
+            this.UseWaitCursor = false;
         }
 
         private void AppendLog(string text)
@@ -95,97 +172,66 @@ namespace LumenLabInstaller
             outputBox.AppendText(text + Environment.NewLine);
         }
 
-        private async void btnDownload_Click(object sender, EventArgs e)
+        private async void BtnFlashFirmware_Click(object sender, EventArgs e)
         {
-            btnDownload.Enabled = false;
+            BtnFlashFirmware.Enabled = false;
+            var selectedRelease = GetSelectedRelease();
 
-            try
+            if (selectedRelease == null)
             {
-                var cts = new CancellationTokenSource();
-                outputBox.AppendText("Downloading LumenLab v0.3.0." + Environment.NewLine);
-                var result = await _downloadService.DownloadAsync(
-                    new Uri("https://github.com/ericmcdaniel/lumenlab/archive/refs/tags/v0.3.0.zip"),
-                    Path.Combine(AppPaths.BinariesPath, "lumenlab_v0-3-0.zip")
-                );
+                MessageBox.Show("Please select a version to install.");
+                return;
+            }
 
-                outputBox.AppendText("Download complete." + Environment.NewLine);
-                outputBox.AppendText($"Downloaded {result.BytesWritten.Bytes()}." + Environment.NewLine);
-                await ToolManager.RunEsptoolAsync("--chip esp32 --baud 921600 write_flash -z 0x1000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\bootloader.bin 0x8000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\partitions.bin 0x10000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\firmware.bin", AppendLog, cts.Token);
+            var selectedReleaseVersionId = new Version(selectedRelease.TagName.Substring(1));
 
-            }
-            catch (Exception ex)
+            if (selectedReleaseVersionId < _context.FirmwareVersion)
             {
-                MessageBox.Show(ex.Message);
+                var result = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a newer version {_context.FirmwareVersion} installed.\n\nAre you sure you want to downgrade?", "Continue with downgrade?", MessageBoxButtons.OKCancel);
+                MessageBox.Show($"You selected {result}");
             }
-            finally
-            {
-                btnDownload.Enabled = true;
-            }
+
+            MessageBox.Show(selectedRelease.TagName);
+            MessageBox.Show(selectedRelease.Assets[0].Name);
+
+            BtnFlashFirmware.Enabled = true;
+
+            //btnDownload.Enabled = false;
+
+            //try
+            //{
+            //    var cts = new CancellationTokenSource();
+            //    outputBox.AppendText("Downloading LumenLab v0.3.0." + Environment.NewLine);
+            //    var result = await _downloadService.DownloadAsync(
+            //        new Uri("https://github.com/ericmcdaniel/lumenlab/archive/refs/tags/v0.3.0.zip"),
+            //        Path.Combine(AppPaths.BinariesPath, "lumenlab_v0-3-0.zip")
+            //    );
+
+            //    outputBox.AppendText("Download complete." + Environment.NewLine);
+            //    outputBox.AppendText($"Downloaded {result.BytesWritten.Bytes()}." + Environment.NewLine);
+            //    await ToolManager.RunEsptoolAsync("--chip esp32 --baud 921600 write_flash -z 0x1000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\bootloader.bin 0x8000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\partitions.bin 0x10000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\firmware.bin", AppendLog, cts.Token);
+
+            //}
+            //catch (Exception ex)
+            //{
+            //    MessageBox.Show(ex.Message);
+            //}
+            //finally
+            //{
+            //    btnDownload.Enabled = true;
+            //}
         }
-        private void button1_Click(object sender, EventArgs e)
+        private async void BtnSync_Click(object sender, EventArgs e)
         {
-
-            //string[] ports = SerialPort.GetPortNames();
-            //outputBox.AppendText("Scanning USB ports to find LumenLab." + Environment.NewLine);
-
-            //var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
-
-            //string portName = String.Empty;
-
-            //foreach (var device in searcher.Get())
-            //{
-            //    string name = device["Name"]?.ToString() ?? "";
-
-            //    if (name.Contains("CH340") || name.Contains("CP2102") || name.Contains("FT232"))
-            //    {
-            //        int start = name.IndexOf("(COM") + 1;
-            //        int end = name.IndexOf(")", start);
-            //        portName = name.Substring(start, end - start);
-            //    }
-            //}
-
-            //if (String.IsNullOrEmpty(portName))
-            //{
-            //    outputBox.AppendText("LumenLab not detected." + Environment.NewLine);
-            //}
-            //else
-            //{
-            //    outputBox.AppendText($"LumenLab detected on {portName}" + Environment.NewLine);
-
-            //    string version = ReadFirmwareVersion(portName);
-            //    outputBox.AppendText($"Firmware Version: {version}" + Environment.NewLine);
-            //}
-
-            //outputBox.AppendText("Scan complete." + Environment.NewLine);
+            await ReadDevice();
         }
 
-        private static string ReadFirmwareVersion(string portName)
+        private GitHubRelease? GetSelectedRelease()
         {
-            string versionTemp = Path.Combine(Path.GetTempPath(), "version_chunk.bin");
-            var psiVersion = new ProcessStartInfo
-            {
-                FileName = AppPaths.EsptoolPath,
-                Arguments = $"--chip esp32 --port {portName} read_flash 0x10100 0x1000 \"{versionTemp}\"",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            using (var process = Process.Start(psiVersion))
-            {
-                process.WaitForExit();
-            }
+            if (_releaseBindingSource.Current is ReleaseGridRow row)
+                return row.Release;
 
-            byte[] firmwareBytes = File.ReadAllBytes(versionTemp);
-            string content = Encoding.ASCII.GetString(firmwareBytes);
-
-            var match = Regex.Match(content, @"v?\d+\.\d+\.\d+");
-            if (match.Success)
-            {
-                return match.Value;
-            }
-
-            return "Unknown";
+            return null;
         }
 
         private void exitToolStripMenuItem_Click(object sender, EventArgs e)
@@ -216,11 +262,13 @@ namespace LumenLabInstaller
             outputBox.Visible = !outputBox.Visible;
             if (outputBox.Visible)
             {
-                this.Size = new System.Drawing.Size(978, 660);
+                //this.Size = new System.Drawing.Size(960, 605);
+                this.Height += 200;
             }
             else
             {
-                this.Size = new System.Drawing.Size(978, 460);
+                //this.Size = new System.Drawing.Size(960, 405);
+                this.Height -= 200;
             }
         }
     }

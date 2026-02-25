@@ -1,4 +1,5 @@
-﻿using LumenLabInstaller.Models;
+﻿using LumenLabInstaller.Configuration;
+using LumenLabInstaller.Models;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -17,11 +18,9 @@ namespace LumenLabInstaller.Services
             _httpClient.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         }
 
-        public async Task<List<GitHubRelease>> GetReleasesAsync(string owner, string repo)
+        public async Task<List<GitHubRelease>> GetReleasesAsync()
         {
-            var url = $"https://api.github.com/repos/{owner}/{repo}/releases";
-
-            using var response = await _httpClient.GetAsync(url);
+            using var response = await _httpClient.GetAsync(AppConstants.GithubReleasesUrl);
             response.EnsureSuccessStatusCode();
 
             var json = await response.Content.ReadAsStringAsync();
@@ -61,30 +60,6 @@ namespace LumenLabInstaller.Services
                 .ToList();
 
             return filtered;
-        }
-
-        private class GitHubReleaseApiModel
-        {
-            [JsonPropertyName("tag_name")]
-            public string TagName { get; set; }
-
-            [JsonPropertyName("published_at")]
-            public DateTime PublishedAt { get; set; }
-
-            [JsonPropertyName("name")]
-            public string Name { get; set; }
-
-            [JsonPropertyName("assets")]
-            public List<GitHubAssetApiModel> Assets { get; set; }
-        }
-
-        private class GitHubAssetApiModel
-        {
-            [JsonPropertyName("name")]
-            public string Name { get; set; }
-
-            [JsonPropertyName("browser_download_url")]
-            public string BrowserDownloadUrl { get; set; }
         }
     }
 }

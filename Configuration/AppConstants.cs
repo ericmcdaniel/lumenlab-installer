@@ -8,6 +8,6 @@ namespace LumenLabInstaller.Configuration
 {
     internal static class AppConstants
     {
-        public static string GithubReleasesUrl = "https://api.github.com/repos/ericmcdaniel/lumenlab/releases/latest";
+        public static string GithubReleasesUrl = "https://api.github.com/repos/ericmcdaniel/lumenlab/releases";
     }
 }

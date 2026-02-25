@@ -10,7 +10,7 @@ namespace LumenLabInstaller.Models
     {
         public string? PortName { get; set; }
 
-        public string? FirmwareVersion { get; set; }
+        public Version? FirmwareVersion { get; set; }
 
         public bool DeviceDetected => !string.IsNullOrWhiteSpace(PortName);
     }
