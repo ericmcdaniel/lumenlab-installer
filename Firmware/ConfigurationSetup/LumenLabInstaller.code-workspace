@@ -1,0 +1,76 @@
+{
+	"folders": [
+		{
+			"path": "ConfigurationSetup"
+		}
+	],
+	"settings": {
+		"platformio-ide.toolbar": [
+			{
+				"text": "$(home)",
+				"tooltip": "PlatformIO: Home",
+				"commands": [
+					{
+						"id": "platformio-ide.showHome"
+					},
+				]
+			},
+			{
+				"text": "$(check)",
+				"tooltip": "PlatformIO: Build",
+				"commands": [
+					{
+						"id": "platformio-ide.build"
+					},
+				]
+			},
+			{
+				"text": "$(terminal)",
+				"tooltip": "PlatformIO: Upload (Debug)",
+				"type": "shell",
+				"commands": [
+					{
+						"id": "workbench.action.tasks.runTask",
+						"args": [
+							"Upload and Start Debug"
+						]
+					}
+				]
+			},
+			{
+				"text": "$(arrow-right)",
+				"tooltip": "PlatformIO: Upload (Release)",
+				"type": "shell",
+				"commands": [
+					{
+						"id": "workbench.action.tasks.runTask",
+						"args": [
+							"LumenLab Installer - Upload (release)"
+						]
+					},
+				]
+			},
+			{
+				"text": "$(trashcan)",
+				"tooltip": "PlatformIO: Clean",
+				"commands": [
+					{
+						"id": "workbench.action.tasks.runTask",
+						"args": [
+							"LumenLab Installer - Clean",
+						],
+					},
+				]
+			},
+			{
+				"text": "$(plug)",
+				"tooltip": "PlatformIO: Serial Monitor",
+				"commands": [
+					{
+						"id": "platformio-ide.serialMonitor"
+					},
+				]
+			}
+		],
+	}
+}

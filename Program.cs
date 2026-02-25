@@ -1,17 +1,22 @@
-namespace lumenlab_installer
-{
-    internal static class Program
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http;
+using Microsoft.Extensions.Hosting;
+using LumenLabInstaller;
+using LumenLabInstaller.Services;
+using LumenLabInstaller.Models;
+
+ApplicationConfiguration.Initialize();
+
+var host = Host.CreateDefaultBuilder()
+    .ConfigureServices((context, services) =>
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
-        [STAThread]
-        static void Main()
-        {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
-            ApplicationConfiguration.Initialize();
-            Application.Run(new LumenLabInstaller());
-        }
-    }
-}
+        services.AddSingleton<InstallerContext>();
+        services.AddSingleton<DeviceDiscoveryService>();
+        services.AddSingleton<FirmwareService>();
+        services.AddHttpClient<BinaryDownloadService>();
+        services.AddTransient<LumenLabInstallerForm>();
+    })
+    .Build();
+
+var form = host.Services.GetRequiredService<LumenLabInstallerForm>();
+Application.Run(form);
