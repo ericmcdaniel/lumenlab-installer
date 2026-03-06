@@ -177,6 +177,24 @@ void dumpAll()
       Serial.println(value);
     }
   }
+  const char *knownHighScores[] = {
+      "recall-high",
+      "phase-high"};
+
+  for (auto key : knownHighScores)
+  {
+    if (!preferences.isKey(key))
+    {
+      Serial.print(key);
+      Serial.println(" is not in memory.");
+      continue;
+    }
+
+    auto value = preferences.getUInt(key, 0);
+    Serial.print(key);
+    Serial.print("=");
+    Serial.println(value);
+  }
 
   preferences.end();
 
