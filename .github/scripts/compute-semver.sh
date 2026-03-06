@@ -73,8 +73,9 @@ case "$BUMP" in
     ;;
 esac
 
-NEW_TAG="v${MAJOR}.${MINOR}.${PATCH}"
+NEW_TAG="${MAJOR}.${MINOR}.${PATCH}"
 
-echo "New tag: $NEW_TAG"
+echo "New tag: v$NEW_TAG"
 
-echo "tag=$NEW_TAG" >> "$GITHUB_OUTPUT"
+echo "version=$NEW_TAG" >> "$GITHUB_OUTPUT"
+echo "tag=v$NEW_TAG" >> "$GITHUB_OUTPUT"
