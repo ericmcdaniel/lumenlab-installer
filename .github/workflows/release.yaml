@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: release-main
@@ -22,15 +23,36 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Determine next SemVer from PR labels
-        id: semver
-        run: bash .github/scripts/compute-semver.sh
+      - name: Determine PR number
+        id: pr
+        shell: bash
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} 
+        run: |
+          PR_NUMBER=$(gh pr list \
+            --state merged \
+            --base main \
+            --json number,mergeCommit \
+            --jq '.[] | select(.mergeCommit.oid=="'"$GITHUB_SHA"'") | .number')
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "No PR associated with this commit; skipping release."
+            echo "run_release=false" >> $GITHUB_OUTPUT
+          else
+            echo "Found PR #$PR_NUMBER"
+            echo "run_release=true" >> $GITHUB_OUTPUT
+            echo "pr_number=$PR_NUMBER" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Determine next version id from PR labels
+        id: semver
+        shell: bash
+        run: |
+          PR_NUMBER=${{ steps.pr.outputs.pr_number }}
+          export PR_NUMBER
+          bash .github/scripts/compute-semver.sh
+          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Get release description notes from PR
@@ -38,18 +60,26 @@ jobs:
         run: bash .github/scripts/get-pr-details.sh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.semver.outputs.pr_number }}
 
-      - name: Restore
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: .NET Restore
         run: dotnet restore
 
       - name: Publish single-file installer
+        shell: bash
         run: |
-          dotnet publish -c Release \
+          dotnet publish lumenlab-installer.csproj \
+            -c Release \
             -r win-x64 \
             --self-contained true \
             -p:PublishSingleFile=true \
             -p:IncludeNativeLibrariesForSelfExtract=true \
-            -p:Version=${{ steps.semver.outputs.tag }} \
+            -p:Version=${{ steps.semver.outputs.version }} \
             -o publish
 
       - name: Rename output for clean artifact name

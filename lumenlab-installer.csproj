@@ -18,18 +18,14 @@
     <FileVersion>$(Version)</FileVersion>
   </PropertyGroup>
 
-  <Target Name="BuildNvsWriterFirmware" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release'">
-    <Exec WorkingDirectory="Firmware\ConfigurationSetup" Command="pio run -e release" />
-  </Target>
-
   <ItemGroup>
-    <EmbeddedResource Include="Firmware\ConfigurationSetup\.pio\build\release\firmware.bin">
+    <EmbeddedResource Include="Firmware\ConfigurationSetup\build\firmware.bin">
       <LogicalName>Firmware.firmware.bin</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="Firmware\ConfigurationSetup\.pio\build\release\bootloader.bin">
+    <EmbeddedResource Include="Firmware\ConfigurationSetup\build\bootloader.bin">
       <LogicalName>Firmware.bootloader.bin</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="Firmware\ConfigurationSetup\.pio\build\release\partitions.bin">
+    <EmbeddedResource Include="Firmware\ConfigurationSetup\build\partitions.bin">
       <LogicalName>Firmware.partitions.bin</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
