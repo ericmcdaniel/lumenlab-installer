@@ -62,25 +62,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ steps.semver.outputs.pr_number }}
 
-      - name: Cache PlatformIO and Python
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/pip
-            ~/.platformio/.cache
-          key: ${{ runner.os }}-build-tools-${{ hashFiles('**/platformio.ini') }}
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install PlatformIO
-        run: pip install --upgrade platformio
-
-      - name: Build Flasher
-        run: pio run -e release
-
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
