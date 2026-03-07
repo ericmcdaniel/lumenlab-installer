@@ -82,7 +82,7 @@ namespace LumenLabInstaller
             try
             {
                 await QueryGitHub();
-                await ReadDevice();
+                await ReadConnectedDeviceVersion();
             }
             catch (Exception ex)
             {
@@ -127,7 +127,7 @@ namespace LumenLabInstaller
             // PopulateReleaseTable(releases);
         }
 
-        private async Task ReadDevice()
+        private async Task ReadConnectedDeviceVersion()
         {
             BtnSync.Enabled = false;
             this.UseWaitCursor = true;
@@ -175,11 +175,19 @@ namespace LumenLabInstaller
         private async void BtnFlashFirmware_Click(object sender, EventArgs e)
         {
             BtnFlashFirmware.Enabled = false;
+            string? port = await _deviceService.DetectLumenLabPortAsync();
+            if (port == null)
+            {
+                LblInstalledVersion.Text = "N/A";
+                MessageBox.Show("LumenLab was disconnected. Please connect the device and run again.", "No LumenLab detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+                return;
+            }
+
             var selectedRelease = GetSelectedRelease();
 
             if (selectedRelease == null)
             {
-                MessageBox.Show("Please select a version to install.");
+                MessageBox.Show("Please select a version to install.", "Select Version", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -187,7 +195,7 @@ namespace LumenLabInstaller
 
             if (selectedReleaseVersionId < _context.FirmwareVersion)
             {
-                var result = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a newer version {_context.FirmwareVersion} installed.\n\nAre you sure you want to downgrade?", "Continue with downgrade?", MessageBoxButtons.OKCancel);
+                var result = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a newer version {_context.FirmwareVersion} installed.\n\nAre you sure you want to downgrade?", "Continue with downgrade?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
                 MessageBox.Show($"You selected {result}");
             }
 
@@ -223,7 +231,7 @@ namespace LumenLabInstaller
         }
         private async void BtnSync_Click(object sender, EventArgs e)
         {
-            await ReadDevice();
+            await ReadConnectedDeviceVersion();
         }
 
         private GitHubRelease? GetSelectedRelease()
@@ -243,6 +251,9 @@ namespace LumenLabInstaller
         {
             TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
             LblTotalLeds.Enabled = !LblTotalLeds.Enabled;
+
+            LblControllerType.Enabled = !LblControllerType.Enabled;
+            RadPS3.Enabled = !RadPS3.Enabled;
 
             TxtMacAddress.Enabled = !TxtMacAddress.Enabled;
             LblMacAddress.Enabled = !LblMacAddress.Enabled;
@@ -268,6 +279,20 @@ namespace LumenLabInstaller
             {
                 this.Height -= outputBox.Height;
             }
+        }
+
+        private void ChkClearMemory_CheckedChanged(object sender, EventArgs e)
+        {
+            if (ChkClearMemory.Checked)
+            {
+                MessageBox.Show("Nice try, cheater.", "Failed to erase high score  ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ChkClearMemory.Checked = false;
+            }
+        }
+
+        private void LblInstalledVersion_TextChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }
