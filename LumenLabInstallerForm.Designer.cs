@@ -400,7 +400,6 @@ namespace LumenLabInstaller
             LblInstalledVersion.Size = new Size(69, 21);
             LblInstalledVersion.TabIndex = 25;
             LblInstalledVersion.Text = "N/A";
-            LblInstalledVersion.TextChanged += LblInstalledVersion_TextChanged;
             // 
             // LblLatestRelease
             // 

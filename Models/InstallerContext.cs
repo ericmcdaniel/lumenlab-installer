@@ -13,5 +13,7 @@ namespace LumenLabInstaller.Models
         public Version? FirmwareVersion { get; set; }
 
         public bool DeviceDetected => !string.IsNullOrWhiteSpace(PortName);
+
+        public List<GitHubRelease>? AvailableReleases = [];
     }
 }

@@ -10,9 +10,9 @@ namespace LumenLabInstaller.Models
     public class GitHubRelease
     {
         public string? TagName { get; set; }
-        public DateTime PublishedAt { get; set; }
+        public DateTime? PublishedAt { get; set; }
         public string? Name { get; set; }
-        public List<GitHubAsset> Assets { get; set; } = [];
+        public List<GitHubAsset>? Assets { get; set; } = [];
     }
 
     public class GitHubAsset
@@ -27,7 +27,7 @@ namespace LumenLabInstaller.Models
         public string? TagName { get; set; }
 
         [JsonPropertyName("published_at")]
-        public DateTime PublishedAt { get; set; }
+        public DateTime? PublishedAt { get; set; }
 
         [JsonPropertyName("name")]
         public string? Name { get; set; }
