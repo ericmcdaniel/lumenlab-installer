@@ -1,4 +1,6 @@
-﻿namespace LumenLabInstaller
+﻿using System.Windows.Forms;
+
+namespace LumenLabInstaller
 {
     partial class LumenLabInstallerForm
     {
@@ -453,7 +455,9 @@
             LblUpdateAlert.Name = "LblUpdateAlert";
             LblUpdateAlert.Size = new Size(432, 21);
             LblUpdateAlert.TabIndex = 30;
-            LblUpdateAlert.Text = "";
+            LblUpdateAlert.Text = "Plug in your LumenLab to continue.";
+            LblUpdateAlert.SelectAll();
+            LblUpdateAlert.SelectionAlignment = HorizontalAlignment.Center;
             // 
             // LumenLabInstallerForm
             // 

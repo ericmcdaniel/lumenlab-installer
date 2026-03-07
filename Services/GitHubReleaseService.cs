@@ -31,9 +31,7 @@ namespace LumenLabInstaller.Services
 
             var requiredAssets = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                "firmware.bin",
-                "bootloader.bin",
-                "partitions.bin"
+                "lumenlab-firmware.zip" // can be expanded to include PS4 controllers
             };
 
             var filtered = apiReleases.Select(r => new GitHubRelease
@@ -45,11 +43,11 @@ namespace LumenLabInstaller.Services
                     {
                         Name = a.Name,
                         BrowserDownloadUrl = a.BrowserDownloadUrl
-                    }).ToList() ?? new List<GitHubAsset>()
+                    }).ToList() ?? []
                 })
                 .Where(release =>
                 {
-                    if (release.Assets.Count < 3) return false;
+                    if (release.Assets.Count != 1) return false;
 
                     var assetNames = release.Assets
                         .Select(a => a.Name)

@@ -153,6 +153,7 @@ namespace LumenLabInstaller
                 LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";
 
                 outputBox.AppendText($"{version}{Environment.NewLine}");
+                //if (_context.FirmwareVersion == )
                 BtnFlashFirmware.Enabled = true;
             }
 
@@ -193,10 +194,24 @@ namespace LumenLabInstaller
 
             var selectedReleaseVersionId = new Version(selectedRelease.TagName.Substring(1));
 
-            if (selectedReleaseVersionId < _context.FirmwareVersion)
+            DialogResult userDialogSelection;
+            if (selectedReleaseVersionId == _context.FirmwareVersion)
             {
-                var result = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a newer version {_context.FirmwareVersion} installed.\n\nAre you sure you want to downgrade?", "Continue with downgrade?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
-                MessageBox.Show($"You selected {result}");
+                userDialogSelection = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a that version installed.\n\nAre you sure you want to overwrite?", "Continue with overwrite?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+                if (userDialogSelection == DialogResult.Cancel)
+                {
+                    MessageBox.Show("LumenLab firmware upgrade operation cancelled.", "Operation canceled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+            }
+            else if (selectedReleaseVersionId < _context.FirmwareVersion)
+            {
+                userDialogSelection = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a newer version {_context.FirmwareVersion} installed.\n\nAre you sure you want to downgrade?", "Continue with downgrade?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+                if (userDialogSelection == DialogResult.Cancel)
+                {
+                    MessageBox.Show("LumenLab firmware upgrade operation cancelled.", "Operation canceled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
             }
 
             MessageBox.Show(selectedRelease.TagName);
