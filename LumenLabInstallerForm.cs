@@ -9,6 +9,7 @@ using LumenLabInstaller.Infrastructure;
 using LumenLabInstaller.Services;
 using LumenLabInstaller.Models;
 using System.Reflection;
+using System.IO.Compression;
 
 
 namespace LumenLabInstaller
@@ -225,16 +226,26 @@ namespace LumenLabInstaller
                     throw new Exception("Error");
                 }
 
-                WriteToLogs("Downloading LumenLab v0.3.0.");
+                WriteToLogs($"Downloading LumenLab {latestRelease.TagName}");
                 var cts = new CancellationTokenSource();
                 var result = await _downloadService.DownloadAsync(
                     new Uri($"https://github.com/ericmcdaniel/lumenlab/releases/download/{latestRelease.TagName}/lumenlab-firmware.zip"),
                     Path.Combine(AppPaths.BinariesPath, "lumenlab-firmware.zip")
                 );
 
+                string compressedLumenLabPath = Path.Combine(AppPaths.BinariesPath, "lumenlab-firmware.zip");
+                string uncompressedLumenLabPath = Path.Combine(AppPaths.BinariesPath, latestRelease.TagName ?? "v99.99.99");
+
+                ZipFile.ExtractToDirectory(compressedLumenLabPath, uncompressedLumenLabPath, true);
+
                 WriteToLogs("Download complete.");
                 WriteToLogs($"Downloaded {result.BytesWritten.Bytes()}.");
-                await ToolManager.RunEsptoolAsync("--chip esp32 --baud 921600 write_flash -z 0x1000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\bootloader.bin 0x8000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\partitions.bin 0x10000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\firmware.bin", AppendLog, cts.Token);
+
+                string esptoolFullCmd = $"--chip esp32 --baud 921600 write_flash -z 0x1000 {Path.Combine(uncompressedLumenLabPath, "bootloader.bin")} 0x8000 {Path.Combine(uncompressedLumenLabPath, "partitions.bin")} 0x10000 {Path.Combine(uncompressedLumenLabPath, "firmware.bin")}";
+                WriteToLogs($"Running esptool.exe {esptoolFullCmd}");
+                await ToolManager.RunEsptoolAsync(esptoolFullCmd, AppendLog, cts.Token);
+
+                WriteToLogs($"Successful installation of LumenLab {latestRelease.TagName}!");
 
             }
             catch (Exception ex)
