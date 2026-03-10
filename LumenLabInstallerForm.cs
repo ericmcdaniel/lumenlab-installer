@@ -241,12 +241,17 @@ namespace LumenLabInstaller
                 WriteToLogs("Download complete.");
                 WriteToLogs($"Downloaded {result.BytesWritten.Bytes()}.");
 
-                string esptoolFullCmd = $"--chip esp32 --baud 921600 write_flash -z 0x1000 {Path.Combine(uncompressedLumenLabPath, "bootloader.bin")} 0x8000 {Path.Combine(uncompressedLumenLabPath, "partitions.bin")} 0x10000 {Path.Combine(uncompressedLumenLabPath, "firmware.bin")}";
+                string esptoolFullCmd = $"--chip esp32 --baud 921600 --port {port} write_flash -z 0x1000 {Path.Combine(uncompressedLumenLabPath, "bootloader.bin")} 0x8000 {Path.Combine(uncompressedLumenLabPath, "partitions.bin")} 0x10000 {Path.Combine(uncompressedLumenLabPath, "firmware.bin")}";
                 WriteToLogs($"Running esptool.exe {esptoolFullCmd}");
-                await ToolManager.RunEsptoolAsync(esptoolFullCmd, AppendLog, cts.Token);
+                var exitCode = await ToolManager.RunEsptoolAsync(esptoolFullCmd, AppendLog, cts.Token);
 
-                WriteToLogs($"Successful installation of LumenLab {latestRelease.TagName}!");
-
+                if (exitCode == 0)
+                {
+                    WriteToLogs($"Successful installation of LumenLab {latestRelease.TagName}.");
+                } else
+                {
+                    WriteToLogs($"Failed to flash LumenLab {latestRelease.TagName}.");
+                }
             }
             catch (Exception ex)
             {
