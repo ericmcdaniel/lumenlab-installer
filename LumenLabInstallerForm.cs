@@ -95,6 +95,8 @@ namespace LumenLabInstaller
         private async Task QueryGitHub()
         {
             var releaseService = new GitHubReleaseService();
+
+            WriteToLogs("Querying GitHub to check for updates.");
             var releases = await releaseService.GetReleasesAsync();
 
             _context.AvailableReleases = releases.OrderByDescending(r => r.PublishedAt).ToList();
@@ -191,7 +193,7 @@ namespace LumenLabInstaller
                 return;
             }
 
-            var selectedReleaseVersionId = new Version(selectedRelease.TagName.Substring(1));
+            var selectedReleaseVersionId = new Version(selectedRelease?.TagName?.Substring(1) ?? "0.0.0");
 
             DialogResult userDialogSelection;
             if (selectedReleaseVersionId == _context.FirmwareVersion)
@@ -212,36 +214,37 @@ namespace LumenLabInstaller
                     return;
                 }
             }
+            BtnFlashFirmware.Enabled = false;
 
-            MessageBox.Show(selectedRelease.TagName);
-            MessageBox.Show(selectedRelease.Assets[0].Name);
+            try
+            {
+                var latestRelease = _context.AvailableReleases[0] ?? null;
+                if (latestRelease == null)
+                {
+                    // second-pass refactor: more specific error
+                    throw new Exception("Error");
+                }
 
-            BtnFlashFirmware.Enabled = true;
+                WriteToLogs("Downloading LumenLab v0.3.0.");
+                var cts = new CancellationTokenSource();
+                var result = await _downloadService.DownloadAsync(
+                    new Uri($"https://github.com/ericmcdaniel/lumenlab/releases/download/{latestRelease.TagName}/lumenlab-firmware.zip"),
+                    Path.Combine(AppPaths.BinariesPath, "lumenlab-firmware.zip")
+                );
 
-            //btnDownload.Enabled = false;
+                WriteToLogs("Download complete.");
+                WriteToLogs($"Downloaded {result.BytesWritten.Bytes()}.");
+                await ToolManager.RunEsptoolAsync("--chip esp32 --baud 921600 write_flash -z 0x1000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\bootloader.bin 0x8000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\partitions.bin 0x10000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\firmware.bin", AppendLog, cts.Token);
 
-            //try
-            //{
-            //    var cts = new CancellationTokenSource();
-            //    WriteToLogs("Downloading LumenLab v0.3.0.");
-            //    var result = await _downloadService.DownloadAsync(
-            //        new Uri("https://github.com/ericmcdaniel/lumenlab/archive/refs/tags/v0.3.0.zip"),
-            //        Path.Combine(AppPaths.BinariesPath, "lumenlab_v0-3-0.zip")
-            //    );
-
-            //    WriteToLogs("Download complete.");
-            //    WriteToLogs($"Downloaded {result.BytesWritten.Bytes()}.");
-            //    await ToolManager.RunEsptoolAsync("--chip esp32 --baud 921600 write_flash -z 0x1000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\bootloader.bin 0x8000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\partitions.bin 0x10000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\firmware.bin", AppendLog, cts.Token);
-
-            //}
-            //catch (Exception ex)
-            //{
-            //    MessageBox.Show(ex.Message);
-            //}
-            //finally
-            //{
-            //    btnDownload.Enabled = true;
-            //}
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
+            finally
+            {
+                BtnFlashFirmware.Enabled = true;
+            }
         }
         private async void BtnSync_Click(object sender, EventArgs e)
         {
