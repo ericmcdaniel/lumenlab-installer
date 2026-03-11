@@ -154,12 +154,12 @@ namespace LumenLabInstaller
 
                 LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";
 
-                WriteToLogs(version);
-                //if (_context.FirmwareVersion == )
+                WriteToLogs($"Currently installed version: {version}");
+                //if (_context.FirmwareVersion == ) TODO: update the label to inform user if they're out of date or current.
                 BtnFlashFirmware.Enabled = true;
             }
 
-            WriteToLogs($"Scan complete.");
+            WriteToLogs($"Device scan complete. Ready for firmware upgrade.");
             BtnSync.Enabled = true;
             this.UseWaitCursor = false;
         }
@@ -177,6 +177,7 @@ namespace LumenLabInstaller
 
         private async void BtnFlashFirmware_Click(object sender, EventArgs e)
         {
+            WriteToLogs("Starting LumenLab firmware upgrade.");
             BtnFlashFirmware.Enabled = false;
             string? port = await _deviceService.DetectLumenLabPortAsync();
             if (port == null)
@@ -202,7 +203,8 @@ namespace LumenLabInstaller
                 userDialogSelection = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a that version installed.\n\nAre you sure you want to overwrite?", "Continue with overwrite?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
                 if (userDialogSelection == DialogResult.Cancel)
                 {
-                    MessageBox.Show("LumenLab firmware upgrade operation cancelled.", "Operation canceled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    WriteToLogs("Cancelled LumenLab firmware update.");
+                    BtnFlashFirmware.Enabled = true;
                     return;
                 }
             }
@@ -211,7 +213,8 @@ namespace LumenLabInstaller
                 userDialogSelection = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a newer version {_context.FirmwareVersion} installed.\n\nAre you sure you want to downgrade?", "Continue with downgrade?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
                 if (userDialogSelection == DialogResult.Cancel)
                 {
-                    MessageBox.Show("LumenLab firmware upgrade operation cancelled.", "Operation canceled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    WriteToLogs("Cancelled LumenLab firmware update.");
+                    BtnFlashFirmware.Enabled = true;
                     return;
                 }
             }
@@ -226,22 +229,29 @@ namespace LumenLabInstaller
                     throw new Exception("Error");
                 }
 
+                string downloadPath = Path.Combine(AppPaths.BinariesPath, latestRelease.TagName ?? "v99.99.99");
+                if (!Directory.Exists(downloadPath))
+                {
+                    WriteToLogs($"Creating directory {downloadPath}");
+                    Directory.CreateDirectory(downloadPath);
+                }
+
                 WriteToLogs($"Downloading LumenLab {latestRelease.TagName}");
                 var cts = new CancellationTokenSource();
                 var result = await _downloadService.DownloadAsync(
                     new Uri($"https://github.com/ericmcdaniel/lumenlab/releases/download/{latestRelease.TagName}/lumenlab-firmware.zip"),
-                    Path.Combine(AppPaths.BinariesPath, "lumenlab-firmware.zip")
+                    Path.Combine(downloadPath, "lumenlab-firmware.zip")
                 );
 
-                string compressedLumenLabPath = Path.Combine(AppPaths.BinariesPath, "lumenlab-firmware.zip");
-                string uncompressedLumenLabPath = Path.Combine(AppPaths.BinariesPath, latestRelease.TagName ?? "v99.99.99");
+                string compressedLumenLabPath = Path.Combine(downloadPath, "lumenlab-firmware.zip");
 
-                ZipFile.ExtractToDirectory(compressedLumenLabPath, uncompressedLumenLabPath, true);
+                ZipFile.ExtractToDirectory(compressedLumenLabPath, downloadPath, true);
+                File.Delete(compressedLumenLabPath);
 
                 WriteToLogs("Download complete.");
                 WriteToLogs($"Downloaded {result.BytesWritten.Bytes()}.");
 
-                string esptoolFullCmd = $"--chip esp32 --baud 921600 --port {port} write_flash -z 0x1000 {Path.Combine(uncompressedLumenLabPath, "bootloader.bin")} 0x8000 {Path.Combine(uncompressedLumenLabPath, "partitions.bin")} 0x10000 {Path.Combine(uncompressedLumenLabPath, "firmware.bin")}";
+                string esptoolFullCmd = $"--chip esp32 --baud 921600 --port {port} write_flash -z 0x1000 {Path.Combine(downloadPath, "bootloader.bin")} 0x8000 {Path.Combine(downloadPath, "partitions.bin")} 0x10000 {Path.Combine(downloadPath, "firmware.bin")}";
                 WriteToLogs($"Running esptool.exe {esptoolFullCmd}");
                 var exitCode = await ToolManager.RunEsptoolAsync(esptoolFullCmd, AppendLog, cts.Token);
 
