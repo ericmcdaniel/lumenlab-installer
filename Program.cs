@@ -16,9 +16,7 @@ internal static class Program
         .ConfigureServices((context, services) =>
         {
             services.AddSingleton<InstallerContext>();
-            services.AddSingleton<DeviceDiscoveryService>();
-            services.AddSingleton<FirmwareService>();
-            services.AddHttpClient<BinaryDownloadService>();
+            services.AddHttpClient<NetworkService>();
             services.AddTransient<LumenLabInstallerForm>();
         })
         .Build();

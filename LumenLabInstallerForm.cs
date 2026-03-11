@@ -17,21 +17,14 @@ namespace LumenLabInstaller;
 public partial class LumenLabInstallerForm : Form
 {
     private readonly InstallerContext _context;
-    private readonly DeviceDiscoveryService _deviceService;
-    private readonly FirmwareService _firmwareService;
-    private readonly BinaryDownloadService _downloadService;
+    private readonly NetworkService _networkService;
     private readonly BindingSource _releaseBindingSource = [];
 
 
-    public LumenLabInstallerForm(BinaryDownloadService downloadService,
-                                 InstallerContext context,
-                                 FirmwareService firmwareService,
-                                 DeviceDiscoveryService deviceService)
+    public LumenLabInstallerForm(NetworkService networkService, InstallerContext context)
     {
-        _downloadService = downloadService;
+        _networkService = networkService;
         _context = context;
-        _firmwareService = firmwareService;
-        _deviceService = deviceService;
         InitializeComponent();
         ConfigureReleaseGrid();
     }
@@ -81,23 +74,32 @@ public partial class LumenLabInstallerForm : Form
         try
         {
             await QueryGitHub();
-            await ReadConnectedDeviceVersion();
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Error retrieving releases:{Environment.NewLine}{ex.Message}",
-                            "GitHub API Error",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error);
+            MessageBox.Show($"Error connecting to server to download releases.{Environment.NewLine}{ex.Message}", "Network Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        try
+        {
+            var successfulRead = await ReadConnectedDeviceVersion();
+            if (!successfulRead)
+            {
+
+                // TODO: Just update the guide label, don't fire messagebox
+                //MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Error checking version installed on LumenLab.{Environment.NewLine}{ex.Message}", "Device Read Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private async Task QueryGitHub()
     {
-        var releaseService = new GitHubReleaseService();
-
         WriteToLogs("Querying GitHub to check for updates.");
-        var releases = await releaseService.GetReleasesAsync();
+        var releases = await _networkService.GetReleasesAsync();
 
         _context.AvailableReleases = releases.OrderByDescending(r => r.PublishedAt).ToList();
 
@@ -128,7 +130,7 @@ public partial class LumenLabInstallerForm : Form
         // PopulateReleaseTable(releases);
     }
 
-    private async Task ReadConnectedDeviceVersion()
+    private async Task<bool> ReadConnectedDeviceVersion()
     {
         BtnSync.Enabled = false;
         this.UseWaitCursor = true;
@@ -137,30 +139,33 @@ public partial class LumenLabInstallerForm : Form
 
         WriteToLogs($"Scanning USB ports to find LumenLab.");
 
-        string? port = await DeviceDiscoveryService.DetectLumenLabPortAsync();
+        string? port = await DeviceService.DetectLumenLabPortAsync();
         _context.PortName = port;
 
         if (port == null)
         {
-            WriteToLogs("LumenLab not detected.");
-        }
-        else
-        {
-            WriteToLogs($"LumenLab detected on {port}");
-
-            string? version = await FirmwareService.ReadFirmwareVersionAsync(port);
-            _context.FirmwareVersion = new Version(version.Substring(1));
-
-            LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";
-
-            WriteToLogs($"Currently installed version: {version}");
-            //if (_context.FirmwareVersion == ) TODO: update the label to inform user if they're out of date or current.
-            BtnFlashFirmware.Enabled = true;
+            WriteToLogs("LumenLab was not detected. Please make sure the external power is on and try again.");
+            BtnSync.Enabled = true;
+            this.UseWaitCursor = false;
+            return false;
         }
 
+        WriteToLogs($"LumenLab detected on {port}");
+
+        string? version = await DeviceService.ReadFirmwareVersionAsync(port);
+        _context.FirmwareVersion = new Version(version.Substring(1));
+
+        LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";
+        WriteToLogs($"Currently installed version: {version}");
+
+        //if (_context.FirmwareVersion == ) TODO: update the label to inform user if they're out of date or current.
+
+        BtnFlashFirmware.Enabled = true;
         WriteToLogs($"Device scan complete. Ready for firmware upgrade.");
+
         BtnSync.Enabled = true;
         this.UseWaitCursor = false;
+        return true;
     }
 
     private void AppendLog(string text)
@@ -178,7 +183,7 @@ public partial class LumenLabInstallerForm : Form
     {
         WriteToLogs("Starting LumenLab firmware upgrade.");
         BtnFlashFirmware.Enabled = false;
-        string? port = await DeviceDiscoveryService.DetectLumenLabPortAsync();
+        string? port = await DeviceService.DetectLumenLabPortAsync();
         if (port == null)
         {
             LblInstalledVersion.Text = "N/A";
@@ -237,7 +242,7 @@ public partial class LumenLabInstallerForm : Form
 
             WriteToLogs($"Downloading LumenLab {latestRelease.TagName}");
             var cts = new CancellationTokenSource();
-            var result = await _downloadService.DownloadAsync(
+            var result = await _networkService.DownloadAsync(
                 new Uri($"https://github.com/ericmcdaniel/lumenlab/releases/download/{latestRelease.TagName}/lumenlab-firmware.zip"),
                 Path.Combine(downloadPath, "lumenlab-firmware.zip")
             );
@@ -252,7 +257,7 @@ public partial class LumenLabInstallerForm : Form
 
             string esptoolFullCmd = $"--chip esp32 --baud 921600 --port {port} write_flash -z 0x1000 {Path.Combine(downloadPath, "bootloader.bin")} 0x8000 {Path.Combine(downloadPath, "partitions.bin")} 0x10000 {Path.Combine(downloadPath, "firmware.bin")}";
             WriteToLogs($"Running esptool.exe {esptoolFullCmd}");
-            var exitCode = await ToolManager.RunEsptoolAsync(esptoolFullCmd, AppendLog, cts.Token);
+            var exitCode = await DeviceService.RunEsptoolAsync(esptoolFullCmd, AppendLog, cts.Token);
 
             if (exitCode == 0)
             {
@@ -275,7 +280,11 @@ public partial class LumenLabInstallerForm : Form
     }
     private async void BtnSync_Click(object sender, EventArgs e)
     {
-        await ReadConnectedDeviceVersion();
+        var successfulRead = await ReadConnectedDeviceVersion();
+        if (!successfulRead)
+        {
+                        MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+        }
     }
 
     private GitHubRelease? GetSelectedRelease()

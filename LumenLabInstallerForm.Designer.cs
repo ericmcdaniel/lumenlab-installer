@@ -519,7 +519,6 @@ namespace LumenLabInstaller
         private ToolStripMenuItem exitToolStripMenuItem;
         private ToolStripMenuItem helpToolStripMenuItem;
         private ToolStripMenuItem aboutToolStripMenuItem;
-        private Label LblCustomizeConfig;
         private CheckBox ChkCustomizeConfiguration;
         private Label LblTotalLeds;
         private Label LblMacAddress;
