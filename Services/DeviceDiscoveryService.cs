@@ -3,37 +3,36 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Management;
 
-namespace LumenLabInstaller.Services
+namespace LumenLabInstaller.Services;
+
+
+public class DeviceDiscoveryService
 {
-    using System.Management;
-
-    public class DeviceDiscoveryService
+    public static Task<string?> DetectLumenLabPortAsync()
     {
-        public Task<string?> DetectLumenLabPortAsync()
+        return Task.Run(() =>
         {
-            return Task.Run(() =>
+            var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
+
+            foreach (var device in searcher.Get())
             {
-                var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)%'");
+                string name = device["Name"]?.ToString() ?? "";
 
-                foreach (var device in searcher.Get())
+                if (name.Contains("CH340") ||
+                    name.Contains("CP2102") ||
+                    name.Contains("FT232"))
                 {
-                    string name = device["Name"]?.ToString() ?? "";
+                    int start = name.IndexOf("(COM") + 1;
+                    int end = name.IndexOf(')', start);
 
-                    if (name.Contains("CH340") ||
-                        name.Contains("CP2102") ||
-                        name.Contains("FT232"))
-                    {
-                        int start = name.IndexOf("(COM") + 1;
-                        int end = name.IndexOf(")", start);
-
-                        if (start > 0 && end > start)
-                            return name.Substring(start, end - start);
-                    }
+                    if (start > 0 && end > start)
+                        return name.Substring(start, end - start);
                 }
+            }
 
-                return null;
-            });
-        }
+            return null;
+        });
     }
 }

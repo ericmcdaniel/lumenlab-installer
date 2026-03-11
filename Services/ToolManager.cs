@@ -14,7 +14,7 @@ namespace LumenLabInstaller.Services
             Directory.CreateDirectory(AppPaths.ToolsFolder);
 
             var assembly = Assembly.GetExecutingAssembly();
-            var resourceName = "LumenLabInstaller.Tools.esptool.exe";
+            var resourceName = "LumenLabInstaller.Firmware.esptool.exe";
             using var resourceStream = assembly.GetManifestResourceStream(resourceName) ?? throw new InvalidOperationException("Embedded esptool not found.");
 
             using var fileStream = new FileStream(AppPaths.EsptoolPath, FileMode.Create, FileAccess.Write);
@@ -24,6 +24,7 @@ namespace LumenLabInstaller.Services
 
         public static async Task<int> RunEsptoolAsync(string arguments, Action<string> onOutput, CancellationToken cancellationToken)
         {
+            EnsureEsptoolExists();
             var psi = new ProcessStartInfo
             {
                 FileName = AppPaths.EsptoolPath,

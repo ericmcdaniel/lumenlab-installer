@@ -139,7 +139,7 @@ namespace LumenLabInstaller
             BtnSync.Name = "BtnSync";
             BtnSync.Size = new Size(174, 26);
             BtnSync.TabIndex = 4;
-            BtnSync.Text = "Refresh Device List";
+            BtnSync.Text = "Scan Devices";
             BtnSync.UseVisualStyleBackColor = true;
             BtnSync.Click += BtnSync_Click;
             // 
@@ -455,8 +455,6 @@ namespace LumenLabInstaller
             LblUpdateAlert.Size = new Size(432, 21);
             LblUpdateAlert.TabIndex = 30;
             LblUpdateAlert.Text = "Plug in your LumenLab to continue.";
-            LblUpdateAlert.SelectAll();
-            LblUpdateAlert.SelectionAlignment = HorizontalAlignment.Center;
             // 
             // LumenLabInstallerForm
             // 

@@ -7,37 +7,37 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-namespace LumenLabInstaller.Services
+namespace LumenLabInstaller.Services;
+
+public class FirmwareService
 {
-    public class FirmwareService
+    public async static Task<string?> ReadFirmwareVersionAsync(string portName)
     {
-        public async Task<string> ReadFirmwareVersionAsync(string portName)
+        ToolManager.EnsureEsptoolExists();
+        string versionTemp = Path.Combine(Path.GetTempPath(), "version_chunk.bin");
+
+        var psi = new ProcessStartInfo
         {
-            string versionTemp = Path.Combine(Path.GetTempPath(), "version_chunk.bin");
+            FileName = AppPaths.EsptoolPath,
+            Arguments = $"--chip esp32 --port {portName} read_flash 0x10100 0x1000 \"{versionTemp}\"",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
 
-            var psi = new ProcessStartInfo
-            {
-                FileName = AppPaths.EsptoolPath,
-                Arguments = $"--chip esp32 --port {portName} read_flash 0x10100 0x1000 \"{versionTemp}\"",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
+        using var process = new Process { StartInfo = psi };
+        process.Start();
 
-            using var process = new Process { StartInfo = psi };
-            process.Start();
+        await process.WaitForExitAsync();
 
-            await process.WaitForExitAsync();
+        if (!File.Exists(versionTemp))
+            return null;
 
-            if (!File.Exists(versionTemp))
-                return "Unknown";
+        byte[] firmwareBytes = await File.ReadAllBytesAsync(versionTemp);
+        string content = Encoding.ASCII.GetString(firmwareBytes);
 
-            byte[] firmwareBytes = await File.ReadAllBytesAsync(versionTemp);
-            string content = Encoding.ASCII.GetString(firmwareBytes);
-
-            var match = Regex.Match(content, @"v?\d+\.\d+\.\d+");
-            return match.Success ? match.Value : "Unknown";
-        }
+        var match = Regex.Match(content, @"v?\d+\.\d+\.\d+");
+        return match.Success ? match.Value : null;
     }
 }
