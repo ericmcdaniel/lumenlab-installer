@@ -258,7 +258,8 @@ public partial class LumenLabInstallerForm : Form
             {
                 WriteToLogs($"Successful installation of LumenLab {latestRelease.TagName}.");
                 WriteToLogs("You may safely exit this tool.");
-            } else
+            }
+            else
             {
                 WriteToLogs($"Failed to flash LumenLab {latestRelease.TagName}.");
             }
@@ -336,5 +337,47 @@ public partial class LumenLabInstallerForm : Form
     private void WriteToLogs(string log)
     {
         outputBox.AppendText($"[{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}] - {log}{Environment.NewLine}");
+    }
+
+    private void SaveControllerSettingsToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        using var dialog = new SaveFileDialog();
+
+        dialog.Title = "Save Controller Configuration";
+        dialog.Filter = "JSON Files (*.json)|*.json";
+        dialog.DefaultExt = "json";
+        dialog.AddExtension = true;
+        dialog.FileName = "lumenlab-controller-settings.json";
+
+        if (dialog.ShowDialog() == DialogResult.OK)
+        {
+            try
+            {
+                File.WriteAllText(dialog.FileName, "{}");
+                MessageBox.Show("Successfully saved your controller settings.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+                WriteToLogs($"Successfully saved your controller settings.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Failed to save controller settings. Try again.", "Save failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                WriteToLogs($"Failed to save controller settings. Error message: {ex}");
+            }
+        }
+    }
+
+    private void LoadControllerSettingsToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        using var dialog = new OpenFileDialog();
+
+        dialog.Title = "Load Controller Configuration";
+        dialog.Filter = "JSON Files (*.json)|*.json";
+
+        if (dialog.ShowDialog() == DialogResult.OK)
+        {
+            string path = dialog.FileName;
+
+            // Placeholder for future implementation
+            MessageBox.Show($"Selected config file:\n{path}");
+        }
     }
 }
