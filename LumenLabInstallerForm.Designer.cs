@@ -39,7 +39,8 @@ namespace LumenLabInstaller
             BtnSync = new Button();
             menuStrip1 = new MenuStrip();
             fileToolStripMenuItem = new ToolStripMenuItem();
-            loadConfigToolStripMenuItem = new ToolStripMenuItem();
+            LoadControllerSettingsToolStripMenuItem = new ToolStripMenuItem();
+            SaveControllerSettingsToolStripMenuItem = new ToolStripMenuItem();
             toolStripSeparator1 = new ToolStripSeparator();
             exitToolStripMenuItem = new ToolStripMenuItem();
             viewToolStripMenuItem = new ToolStripMenuItem();
@@ -139,7 +140,7 @@ namespace LumenLabInstaller
             BtnSync.Name = "BtnSync";
             BtnSync.Size = new Size(174, 26);
             BtnSync.TabIndex = 4;
-            BtnSync.Text = "Refresh Device List";
+            BtnSync.Text = "Scan Devices";
             BtnSync.UseVisualStyleBackColor = true;
             BtnSync.Click += BtnSync_Click;
             // 
@@ -154,26 +155,34 @@ namespace LumenLabInstaller
             // 
             // fileToolStripMenuItem
             // 
-            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { loadConfigToolStripMenuItem, toolStripSeparator1, exitToolStripMenuItem });
+            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { LoadControllerSettingsToolStripMenuItem, SaveControllerSettingsToolStripMenuItem, toolStripSeparator1, exitToolStripMenuItem });
             fileToolStripMenuItem.Name = "fileToolStripMenuItem";
             fileToolStripMenuItem.Size = new Size(37, 20);
             fileToolStripMenuItem.Text = "File";
             // 
-            // loadConfigToolStripMenuItem
+            // LoadControllerSettingsToolStripMenuItem
             // 
-            loadConfigToolStripMenuItem.Name = "loadConfigToolStripMenuItem";
-            loadConfigToolStripMenuItem.Size = new Size(139, 22);
-            loadConfigToolStripMenuItem.Text = "Load Config";
+            LoadControllerSettingsToolStripMenuItem.Name = "LoadControllerSettingsToolStripMenuItem";
+            LoadControllerSettingsToolStripMenuItem.Size = new Size(201, 22);
+            LoadControllerSettingsToolStripMenuItem.Text = "Load Controller Settings";
+            LoadControllerSettingsToolStripMenuItem.Click += LoadControllerSettingsToolStripMenuItem_Click;
+            // 
+            // SaveControllerSettingsToolStripMenuItem
+            // 
+            SaveControllerSettingsToolStripMenuItem.Name = "SaveControllerSettingsToolStripMenuItem";
+            SaveControllerSettingsToolStripMenuItem.Size = new Size(201, 22);
+            SaveControllerSettingsToolStripMenuItem.Text = "Save Controller Settings";
+            SaveControllerSettingsToolStripMenuItem.Click += SaveControllerSettingsToolStripMenuItem_Click;
             // 
             // toolStripSeparator1
             // 
             toolStripSeparator1.Name = "toolStripSeparator1";
-            toolStripSeparator1.Size = new Size(136, 6);
+            toolStripSeparator1.Size = new Size(198, 6);
             // 
             // exitToolStripMenuItem
             // 
             exitToolStripMenuItem.Name = "exitToolStripMenuItem";
-            exitToolStripMenuItem.Size = new Size(139, 22);
+            exitToolStripMenuItem.Size = new Size(201, 22);
             exitToolStripMenuItem.Text = "Exit";
             exitToolStripMenuItem.Click += exitToolStripMenuItem_Click;
             // 
@@ -455,8 +464,6 @@ namespace LumenLabInstaller
             LblUpdateAlert.Size = new Size(432, 21);
             LblUpdateAlert.TabIndex = 30;
             LblUpdateAlert.Text = "Plug in your LumenLab to continue.";
-            LblUpdateAlert.SelectAll();
-            LblUpdateAlert.SelectionAlignment = HorizontalAlignment.Center;
             // 
             // LumenLabInstallerForm
             // 
@@ -512,7 +519,6 @@ namespace LumenLabInstaller
         private ToolStripMenuItem exitToolStripMenuItem;
         private ToolStripMenuItem helpToolStripMenuItem;
         private ToolStripMenuItem aboutToolStripMenuItem;
-        private Label LblCustomizeConfig;
         private CheckBox ChkCustomizeConfiguration;
         private Label LblTotalLeds;
         private Label LblMacAddress;
@@ -531,7 +537,7 @@ namespace LumenLabInstaller
         private RichTextBox LblInstalledVersion;
         private RichTextBox LblLatestRelease;
         private ToolStripSeparator toolStripSeparator1;
-        private ToolStripMenuItem loadConfigToolStripMenuItem;
+        private ToolStripMenuItem LoadControllerSettingsToolStripMenuItem;
         private Label label1;
         private Label label2;
         private RadioButton RadPS3;
@@ -539,5 +545,6 @@ namespace LumenLabInstaller
         private Label LblControllerType;
         private CheckBox ChkClearMemory;
         private RichTextBox LblUpdateAlert;
+        private ToolStripMenuItem SaveControllerSettingsToolStripMenuItem;
     }
 }

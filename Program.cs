@@ -5,18 +5,23 @@ using LumenLabInstaller;
 using LumenLabInstaller.Services;
 using LumenLabInstaller.Models;
 
-ApplicationConfiguration.Initialize();
 
-var host = Host.CreateDefaultBuilder()
-    .ConfigureServices((context, services) =>
+internal static class Program
+{
+    [STAThread]
+    static void Main()
     {
-        services.AddSingleton<InstallerContext>();
-        services.AddSingleton<DeviceDiscoveryService>();
-        services.AddSingleton<FirmwareService>();
-        services.AddHttpClient<BinaryDownloadService>();
-        services.AddTransient<LumenLabInstallerForm>();
-    })
-    .Build();
+        ApplicationConfiguration.Initialize();
+        var host = Host.CreateDefaultBuilder()
+        .ConfigureServices((context, services) =>
+        {
+            services.AddSingleton<InstallerContext>();
+            services.AddHttpClient<NetworkService>();
+            services.AddTransient<LumenLabInstallerForm>();
+        })
+        .Build();
 
-var form = host.Services.GetRequiredService<LumenLabInstallerForm>();
-Application.Run(form);
+        var form = host.Services.GetRequiredService<LumenLabInstallerForm>();
+        Application.Run(form);
+    }
+}

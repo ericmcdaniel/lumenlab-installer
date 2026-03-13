@@ -9,304 +9,384 @@ using LumenLabInstaller.Infrastructure;
 using LumenLabInstaller.Services;
 using LumenLabInstaller.Models;
 using System.Reflection;
+using System.IO.Compression;
 
 
-namespace LumenLabInstaller
+namespace LumenLabInstaller;
+
+public partial class LumenLabInstallerForm : Form
 {
-    public partial class LumenLabInstallerForm : Form
+    private readonly InstallerContext _context;
+    private readonly NetworkService _networkService;
+    private readonly BindingSource _releaseBindingSource = [];
+
+
+    public LumenLabInstallerForm(NetworkService networkService, InstallerContext context)
     {
-        private readonly InstallerContext _context;
-        private readonly DeviceDiscoveryService _deviceService;
-        private readonly FirmwareService _firmwareService;
-        private readonly BinaryDownloadService _downloadService;
+        _networkService = networkService;
+        _context = context;
+        InitializeComponent();
+        ConfigureReleaseGrid();
+    }
 
-        private BindingSource _releaseBindingSource = [];
+    private void ConfigureReleaseGrid()
+    {
+        DgvGitHubReleases.AutoGenerateColumns = false;
+        DgvGitHubReleases.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        DgvGitHubReleases.MultiSelect = false;
+        DgvGitHubReleases.ReadOnly = true;
+        DgvGitHubReleases.AllowUserToAddRows = false;
+        DgvGitHubReleases.AllowUserToDeleteRows = false;
 
+        DgvGitHubReleases.Columns.Clear();
 
-        public LumenLabInstallerForm(BinaryDownloadService downloadService,
-                                     InstallerContext context,
-                                     FirmwareService firmwareService,
-                                     DeviceDiscoveryService deviceService)
+        DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
         {
-            _downloadService = downloadService;
-            _context = context;
-            _firmwareService = firmwareService;
-            _deviceService = deviceService;
-            InitializeComponent();
-            ConfigureReleaseGrid();
+            DataPropertyName = "TagName",
+            HeaderText = "Version",
+            Width = 60
+        });
+
+        DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            DataPropertyName = "Name",
+            HeaderText = "Release Name",
+            Width = 230
+        });
+
+        DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            DataPropertyName = "PublishedAt",
+            HeaderText = "Published",
+            DefaultCellStyle = new DataGridViewCellStyle
+            {
+                Format = "MM/dd/yyyy"
+            }
+        });
+
+        DgvGitHubReleases.DataSource = _releaseBindingSource;
+    }
+
+    private async void LumenLabInstallerForm_Shown(object sender, EventArgs e)
+    {
+        this.UseWaitCursor = true;
+        BtnFlashFirmware.Enabled = false;
+        try
+        {
+            await QueryGitHub();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Error connecting to server to download releases.{Environment.NewLine}{ex.Message}", "Network Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
-        private void ConfigureReleaseGrid()
+        try
         {
-            DgvGitHubReleases.AutoGenerateColumns = false;
-            DgvGitHubReleases.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            DgvGitHubReleases.MultiSelect = false;
-            DgvGitHubReleases.ReadOnly = true;
-            DgvGitHubReleases.AllowUserToAddRows = false;
-            DgvGitHubReleases.AllowUserToDeleteRows = false;
-
-            DgvGitHubReleases.Columns.Clear();
-
-            DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
+            var successfulRead = await ReadConnectedDeviceVersion();
+            if (!successfulRead)
             {
-                DataPropertyName = "TagName",
-                HeaderText = "Version",
-                Width = 60
-            });
 
-            DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
+                // TODO: Just update the guide label, don't fire messagebox
+                //MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Error checking version installed on LumenLab.{Environment.NewLine}{ex.Message}", "Device Read Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private async Task QueryGitHub()
+    {
+        WriteToLogs("Querying GitHub to check for updates.");
+        var releases = await _networkService.GetReleasesAsync();
+
+        _context.AvailableReleases = releases.OrderByDescending(r => r.PublishedAt).ToList();
+
+        var gridRows = releases
+            .OrderByDescending(r => r.PublishedAt)
+            .Select(r => new ReleaseGridRow
             {
-                DataPropertyName = "Name",
-                HeaderText = "Release Name",
-                Width = 230
-            });
+                TagName = r.TagName ?? string.Empty,
+                Name = r.Name?.Substring(r.Name.IndexOf("-") + 2) ?? string.Empty,
+                PublishedAt = r.PublishedAt ?? new DateTime(),
+                Release = r
+            })
+            .ToList();
 
-            DgvGitHubReleases.Columns.Add(new DataGridViewTextBoxColumn
+        _releaseBindingSource.DataSource = gridRows;
+
+        LblLatestRelease.Text = releases[0].TagName;
+
+        foreach (var release in releases)
+        {
+            WriteToLogs($"{release.TagName} - {release.PublishedAt}");
+            foreach (var asset in release.Assets)
             {
-                DataPropertyName = "PublishedAt",
-                HeaderText = "Published",
-                DefaultCellStyle = new DataGridViewCellStyle
-                {
-                    Format = "MM/dd/yyyy"
-                }
-            });
-
-            DgvGitHubReleases.DataSource = _releaseBindingSource;
+                WriteToLogs($"  Asset: {asset.Name} -> {asset.BrowserDownloadUrl}");
+            }
         }
 
-        private async void LumenLabInstallerForm_Shown(object sender, EventArgs e)
+        // PopulateReleaseTable(releases);
+    }
+
+    private async Task<bool> ReadConnectedDeviceVersion()
+    {
+        BtnSync.Enabled = false;
+        this.UseWaitCursor = true;
+        BtnFlashFirmware.Enabled = false;
+        LblInstalledVersion.Text = "N/A";
+
+        WriteToLogs($"Scanning USB ports to find LumenLab.");
+
+        string? port = await DeviceService.DetectLumenLabPortAsync();
+        _context.PortName = port;
+
+        if (port == null)
         {
-            this.UseWaitCursor = true;
-            BtnFlashFirmware.Enabled = false;
+            WriteToLogs("LumenLab was not detected. Please make sure the external power is on and try again.");
+            BtnSync.Enabled = true;
+            this.UseWaitCursor = false;
+            return false;
+        }
+
+        WriteToLogs($"LumenLab detected on {port}");
+
+        string? version = await DeviceService.ReadFirmwareVersionAsync(port);
+        _context.FirmwareVersion = new Version(version.Substring(1));
+
+        LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";
+        WriteToLogs($"Currently installed version: {version}");
+
+        //if (_context.FirmwareVersion == ) TODO: update the label to inform user if they're out of date or current.
+
+        BtnFlashFirmware.Enabled = true;
+        WriteToLogs($"Device scan complete. Ready for firmware upgrade.");
+
+        BtnSync.Enabled = true;
+        this.UseWaitCursor = false;
+        return true;
+    }
+
+    private void AppendLog(string text)
+    {
+        if (InvokeRequired)
+        {
+            Invoke(new Action<string>(AppendLog), text);
+            return;
+        }
+
+        WriteToLogs(text);
+    }
+
+    private async void BtnFlashFirmware_Click(object sender, EventArgs e)
+    {
+        WriteToLogs("Starting LumenLab firmware upgrade.");
+        BtnFlashFirmware.Enabled = false;
+        string? port = await DeviceService.DetectLumenLabPortAsync();
+        if (port == null)
+        {
+            LblInstalledVersion.Text = "N/A";
+            MessageBox.Show("LumenLab was disconnected. Please connect the device and run again.", "No LumenLab detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+            return;
+        }
+
+        var selectedRelease = GetSelectedRelease();
+
+        if (selectedRelease == null)
+        {
+            MessageBox.Show("Please select a version to install.", "Select Version", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        var selectedReleaseVersionId = new Version(selectedRelease?.TagName?.Substring(1) ?? "0.0.0");
+
+        DialogResult userDialogSelection;
+        if (selectedReleaseVersionId == _context.FirmwareVersion)
+        {
+            userDialogSelection = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a that version installed.\n\nAre you sure you want to overwrite?", "Continue with overwrite?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+            if (userDialogSelection == DialogResult.Cancel)
+            {
+                WriteToLogs("Cancelled LumenLab firmware update.");
+                BtnFlashFirmware.Enabled = true;
+                return;
+            }
+        }
+        else if (selectedReleaseVersionId < _context.FirmwareVersion)
+        {
+            userDialogSelection = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a newer version {_context.FirmwareVersion} installed.\n\nAre you sure you want to downgrade?", "Continue with downgrade?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+            if (userDialogSelection == DialogResult.Cancel)
+            {
+                WriteToLogs("Cancelled LumenLab firmware update.");
+                BtnFlashFirmware.Enabled = true;
+                return;
+            }
+        }
+        BtnFlashFirmware.Enabled = false;
+
+        try
+        {
+            var latestRelease = _context.AvailableReleases[0] ?? null;
+            if (latestRelease == null)
+            {
+                // second-pass refactor: more specific error
+                throw new Exception("Error");
+            }
+
+            string downloadPath = Path.Combine(AppPaths.BinariesPath, latestRelease.TagName ?? "v99.99.99");
+            if (!Directory.Exists(downloadPath))
+            {
+                WriteToLogs($"Creating directory {downloadPath}");
+                Directory.CreateDirectory(downloadPath);
+            }
+
+            WriteToLogs($"Downloading LumenLab {latestRelease.TagName}");
+            var cts = new CancellationTokenSource();
+            var result = await _networkService.DownloadAsync(
+                new Uri($"https://github.com/ericmcdaniel/lumenlab/releases/download/{latestRelease.TagName}/lumenlab-firmware.zip"),
+                Path.Combine(downloadPath, "lumenlab-firmware.zip")
+            );
+
+            string compressedLumenLabPath = Path.Combine(downloadPath, "lumenlab-firmware.zip");
+
+            ZipFile.ExtractToDirectory(compressedLumenLabPath, downloadPath, true);
+            File.Delete(compressedLumenLabPath);
+
+            WriteToLogs("Download complete.");
+            WriteToLogs($"Downloaded {result.BytesWritten.Bytes()}.");
+
+            string esptoolFullCmd = $"--chip esp32 --baud 921600 --port {port} write_flash -z 0x1000 {Path.Combine(downloadPath, "bootloader.bin")} 0x8000 {Path.Combine(downloadPath, "partitions.bin")} 0x10000 {Path.Combine(downloadPath, "firmware.bin")}";
+            WriteToLogs($"Running esptool.exe {esptoolFullCmd}");
+            var exitCode = await DeviceService.RunEsptoolAsync(esptoolFullCmd, AppendLog, cts.Token);
+
+            if (exitCode == 0)
+            {
+                WriteToLogs($"Successful installation of LumenLab {latestRelease.TagName}.");
+                WriteToLogs("You may safely exit this tool.");
+            }
+            else
+            {
+                WriteToLogs($"Failed to flash LumenLab {latestRelease.TagName}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message);
+        }
+        finally
+        {
+            BtnFlashFirmware.Enabled = true;
+        }
+    }
+    private async void BtnSync_Click(object sender, EventArgs e)
+    {
+        var successfulRead = await ReadConnectedDeviceVersion();
+        if (!successfulRead)
+        {
+            MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+        }
+    }
+
+    private GitHubRelease? GetSelectedRelease()
+    {
+        if (_releaseBindingSource.Current is ReleaseGridRow row)
+            return row.Release;
+
+        return null;
+    }
+
+    private void exitToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        Application.Exit();
+    }
+
+    private void ChkCustomizeConfiguration_CheckedChanged(object sender, EventArgs e)
+    {
+        TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
+        LblTotalLeds.Enabled = !LblTotalLeds.Enabled;
+
+        LblControllerType.Enabled = !LblControllerType.Enabled;
+        RadPS3.Enabled = !RadPS3.Enabled;
+
+        TxtMacAddress.Enabled = !TxtMacAddress.Enabled;
+        LblMacAddress.Enabled = !LblMacAddress.Enabled;
+
+        TxtSerialBaud.Enabled = !TxtSerialBaud.Enabled;
+        LblSerialBaud.Enabled = !LblSerialBaud.Enabled;
+
+        TxtBound1.Enabled = !TxtBound1.Enabled;
+        TxtBound2.Enabled = !TxtBound2.Enabled;
+        TxtBound3.Enabled = !TxtBound3.Enabled;
+        LblBoundaries.Enabled = !LblBoundaries.Enabled;
+    }
+
+    private void toggleDebugWindowToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        toggleDebugWindowToolStripMenuItem.Checked = !toggleDebugWindowToolStripMenuItem.Checked;
+        outputBox.Visible = !outputBox.Visible;
+        if (outputBox.Visible)
+        {
+            this.Height += outputBox.Height;
+        }
+        else
+        {
+            this.Height -= outputBox.Height;
+        }
+    }
+
+    private void ChkClearMemory_CheckedChanged(object sender, EventArgs e)
+    {
+        if (ChkClearMemory.Checked)
+        {
+            MessageBox.Show("Nice try, cheater.", "Failed to erase high score  ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ChkClearMemory.Checked = false;
+        }
+    }
+
+    private void WriteToLogs(string log)
+    {
+        outputBox.AppendText($"[{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}] - {log}{Environment.NewLine}");
+    }
+
+    private void SaveControllerSettingsToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        using var dialog = new SaveFileDialog();
+
+        dialog.Title = "Save Controller Configuration";
+        dialog.Filter = "JSON Files (*.json)|*.json";
+        dialog.DefaultExt = "json";
+        dialog.AddExtension = true;
+        dialog.FileName = "lumenlab-controller-settings.json";
+
+        if (dialog.ShowDialog() == DialogResult.OK)
+        {
             try
             {
-                await QueryGitHub();
-                await ReadConnectedDeviceVersion();
+                File.WriteAllText(dialog.FileName, "{}");
+                MessageBox.Show("Successfully saved your controller settings.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+                WriteToLogs($"Successfully saved your controller settings.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error retrieving releases:{Environment.NewLine}{ex.Message}",
-                                "GitHub API Error",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Error);
+                MessageBox.Show("Failed to save controller settings. Try again.", "Save failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                WriteToLogs($"Failed to save controller settings. Error message: {ex}");
             }
         }
+    }
 
-        private async Task QueryGitHub()
+    private void LoadControllerSettingsToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        using var dialog = new OpenFileDialog();
+
+        dialog.Title = "Load Controller Configuration";
+        dialog.Filter = "JSON Files (*.json)|*.json";
+
+        if (dialog.ShowDialog() == DialogResult.OK)
         {
-            var releaseService = new GitHubReleaseService();
-            var releases = await releaseService.GetReleasesAsync();
+            string path = dialog.FileName;
 
-            _context.AvailableReleases = releases.OrderByDescending(r => r.PublishedAt).ToList();
-
-            var gridRows = releases
-                .OrderByDescending(r => r.PublishedAt)
-                .Select(r => new ReleaseGridRow
-                {
-                    TagName = r.TagName ?? string.Empty,
-                    Name = r.Name?.Substring(r.Name.IndexOf("-") + 2) ?? string.Empty,
-                    PublishedAt = r.PublishedAt ?? new DateTime(),
-                    Release = r
-                })
-                .ToList();
-
-            _releaseBindingSource.DataSource = gridRows;
-
-            LblLatestRelease.Text = releases[0].TagName;
-
-            foreach (var release in releases)
-            {
-                WriteToLogs($"{release.TagName} - {release.PublishedAt}");
-                foreach (var asset in release.Assets)
-                {
-                    WriteToLogs($"  Asset: {asset.Name} -> {asset.BrowserDownloadUrl}");
-                }
-            }
-
-            // PopulateReleaseTable(releases);
-        }
-
-        private async Task ReadConnectedDeviceVersion()
-        {
-            BtnSync.Enabled = false;
-            this.UseWaitCursor = true;
-            BtnFlashFirmware.Enabled = false;
-            LblInstalledVersion.Text = "N/A";
-
-            WriteToLogs($"Scanning USB ports to find LumenLab.");
-
-            string? port = await _deviceService.DetectLumenLabPortAsync();
-            _context.PortName = port;
-
-            if (port == null)
-            {
-                WriteToLogs("LumenLab not detected.");
-            }
-            else
-            {
-                WriteToLogs($"LumenLab detected on {port}");
-
-                string version = await _firmwareService.ReadFirmwareVersionAsync(port);
-                _context.FirmwareVersion = new Version(version.Substring(1));
-
-                LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";
-
-                WriteToLogs(version);
-                //if (_context.FirmwareVersion == )
-                BtnFlashFirmware.Enabled = true;
-            }
-
-            WriteToLogs($"Scan complete.");
-            BtnSync.Enabled = true;
-            this.UseWaitCursor = false;
-        }
-
-        private void AppendLog(string text)
-        {
-            if (InvokeRequired)
-            {
-                Invoke(new Action<string>(AppendLog), text);
-                return;
-            }
-
-            WriteToLogs(text);
-        }
-
-        private async void BtnFlashFirmware_Click(object sender, EventArgs e)
-        {
-            BtnFlashFirmware.Enabled = false;
-            string? port = await _deviceService.DetectLumenLabPortAsync();
-            if (port == null)
-            {
-                LblInstalledVersion.Text = "N/A";
-                MessageBox.Show("LumenLab was disconnected. Please connect the device and run again.", "No LumenLab detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
-                return;
-            }
-
-            var selectedRelease = GetSelectedRelease();
-
-            if (selectedRelease == null)
-            {
-                MessageBox.Show("Please select a version to install.", "Select Version", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            var selectedReleaseVersionId = new Version(selectedRelease.TagName.Substring(1));
-
-            DialogResult userDialogSelection;
-            if (selectedReleaseVersionId == _context.FirmwareVersion)
-            {
-                userDialogSelection = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a that version installed.\n\nAre you sure you want to overwrite?", "Continue with overwrite?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
-                if (userDialogSelection == DialogResult.Cancel)
-                {
-                    MessageBox.Show("LumenLab firmware upgrade operation cancelled.", "Operation canceled", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-            }
-            else if (selectedReleaseVersionId < _context.FirmwareVersion)
-            {
-                userDialogSelection = MessageBox.Show($"You are about to install LumenLab version {selectedReleaseVersionId}, however you already have a newer version {_context.FirmwareVersion} installed.\n\nAre you sure you want to downgrade?", "Continue with downgrade?", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
-                if (userDialogSelection == DialogResult.Cancel)
-                {
-                    MessageBox.Show("LumenLab firmware upgrade operation cancelled.", "Operation canceled", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-            }
-
-            MessageBox.Show(selectedRelease.TagName);
-            MessageBox.Show(selectedRelease.Assets[0].Name);
-
-            BtnFlashFirmware.Enabled = true;
-
-            //btnDownload.Enabled = false;
-
-            //try
-            //{
-            //    var cts = new CancellationTokenSource();
-            //    WriteToLogs("Downloading LumenLab v0.3.0.");
-            //    var result = await _downloadService.DownloadAsync(
-            //        new Uri("https://github.com/ericmcdaniel/lumenlab/archive/refs/tags/v0.3.0.zip"),
-            //        Path.Combine(AppPaths.BinariesPath, "lumenlab_v0-3-0.zip")
-            //    );
-
-            //    WriteToLogs("Download complete.");
-            //    WriteToLogs($"Downloaded {result.BytesWritten.Bytes()}.");
-            //    await ToolManager.RunEsptoolAsync("--chip esp32 --baud 921600 write_flash -z 0x1000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\bootloader.bin 0x8000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\partitions.bin 0x10000 C:\\Users\\McDan\\development\\lumenlab\\.pio\\build\\release\\firmware.bin", AppendLog, cts.Token);
-
-            //}
-            //catch (Exception ex)
-            //{
-            //    MessageBox.Show(ex.Message);
-            //}
-            //finally
-            //{
-            //    btnDownload.Enabled = true;
-            //}
-        }
-        private async void BtnSync_Click(object sender, EventArgs e)
-        {
-            await ReadConnectedDeviceVersion();
-        }
-
-        private GitHubRelease? GetSelectedRelease()
-        {
-            if (_releaseBindingSource.Current is ReleaseGridRow row)
-                return row.Release;
-
-            return null;
-        }
-
-        private void exitToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            Application.Exit();
-        }
-
-        private void ChkCustomizeConfiguration_CheckedChanged(object sender, EventArgs e)
-        {
-            TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
-            LblTotalLeds.Enabled = !LblTotalLeds.Enabled;
-
-            LblControllerType.Enabled = !LblControllerType.Enabled;
-            RadPS3.Enabled = !RadPS3.Enabled;
-
-            TxtMacAddress.Enabled = !TxtMacAddress.Enabled;
-            LblMacAddress.Enabled = !LblMacAddress.Enabled;
-
-            TxtSerialBaud.Enabled = !TxtSerialBaud.Enabled;
-            LblSerialBaud.Enabled = !LblSerialBaud.Enabled;
-
-            TxtBound1.Enabled = !TxtBound1.Enabled;
-            TxtBound2.Enabled = !TxtBound2.Enabled;
-            TxtBound3.Enabled = !TxtBound3.Enabled;
-            LblBoundaries.Enabled = !LblBoundaries.Enabled;
-        }
-
-        private void toggleDebugWindowToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            toggleDebugWindowToolStripMenuItem.Checked = !toggleDebugWindowToolStripMenuItem.Checked;
-            outputBox.Visible = !outputBox.Visible;
-            if (outputBox.Visible)
-            {
-                this.Height += outputBox.Height;
-            }
-            else
-            {
-                this.Height -= outputBox.Height;
-            }
-        }
-
-        private void ChkClearMemory_CheckedChanged(object sender, EventArgs e)
-        {
-            if (ChkClearMemory.Checked)
-            {
-                MessageBox.Show("Nice try, cheater.", "Failed to erase high score  ", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                ChkClearMemory.Checked = false;
-            }
-        }
-
-        private void WriteToLogs(string log)
-        {
-            outputBox.AppendText($"[{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}] - {log}{Environment.NewLine}");
+            // Placeholder for future implementation
+            MessageBox.Show($"Selected config file:\n{path}");
         }
     }
 }
