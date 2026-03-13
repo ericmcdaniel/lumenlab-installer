@@ -283,7 +283,7 @@ public partial class LumenLabInstallerForm : Form
         var successfulRead = await ReadConnectedDeviceVersion();
         if (!successfulRead)
         {
-                        MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+            MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
         }
     }
 
