@@ -153,6 +153,16 @@ public partial class LumenLabInstallerForm : Form
         WriteToLogs($"LumenLab detected on {port}");
 
         string? version = await DeviceService.ReadFirmwareVersionAsync(port);
+
+        if (version == null)
+        {
+            WriteToLogs("Failed to read LumenLab version. Either this is the board's first time flashing the LumenLab, or the LumenLab firmware is corrupted. Please make sure the external power is on and try again before continuing.");
+            BtnSync.Enabled = true;
+            BtnFlashFirmware.Enabled = true;
+            this.UseWaitCursor = false;
+            return false;
+        }
+
         _context.FirmwareVersion = new Version(version.Substring(1));
 
         LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";

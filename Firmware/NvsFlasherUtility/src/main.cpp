@@ -178,8 +178,8 @@ void dumpAll()
     }
   }
   const char *knownHighScores[] = {
-      "recall-high",
-      "phase-high"};
+      "high_recall",
+      "high_phase"};
 
   for (auto key : knownHighScores)
   {
@@ -190,7 +190,7 @@ void dumpAll()
       continue;
     }
 
-    auto value = preferences.getUInt(key, 0);
+    auto value = preferences.getString(key, "0");
     Serial.print(key);
     Serial.print("=");
     Serial.println(value);
