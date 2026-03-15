@@ -362,7 +362,8 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-Firmware/ConfigurationSetup/.gitignore
-Firmware/ConfigurationSetup/.pio
-Firmware/ConfigurationSetup/.vscode/*
-!Firmware/ConfigurationSetup/.vscode/extensions.json
+Firmware/NvsFlasherUtility/.gitignore
+Firmware/NvsFlasherUtility/.pio
+Firmware/NvsFlasherUtility/.vscode/*
+!Firmware/NvsFlasherUtility/.vscode/extensions.json
+!Firmware/NvsFlasherUtility/.vscode/tasks.json
