@@ -257,10 +257,11 @@ namespace LumenLabInstaller
             TxtMacAddress.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
             TxtMacAddress.Location = new Point(201, 97);
             TxtMacAddress.Name = "TxtMacAddress";
-            TxtMacAddress.PlaceholderText = "00:00:00:00:00";
-            TxtMacAddress.Size = new Size(130, 25);
+            TxtMacAddress.PlaceholderText = "00:00:00:00:00:00";
+            TxtMacAddress.Size = new Size(147, 25);
             TxtMacAddress.TabIndex = 13;
-            TxtMacAddress.Text = "00:00:00:00:00";
+            TxtMacAddress.Text = "00:00:00:00:00:00";
+            TxtMacAddress.TextChanged += TxtMacAddress_TextChanged;
             // 
             // LblSerialBaud
             // 
@@ -286,34 +287,37 @@ namespace LumenLabInstaller
             // 
             TxtBound1.Enabled = false;
             TxtBound1.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtBound1.Location = new Point(125, 158);
+            TxtBound1.Location = new Point(174, 158);
             TxtBound1.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
             TxtBound1.Name = "TxtBound1";
-            TxtBound1.Size = new Size(65, 25);
+            TxtBound1.Size = new Size(55, 25);
             TxtBound1.TabIndex = 17;
             TxtBound1.Value = new decimal(new int[] { 75, 0, 0, 0 });
+            TxtBound1.ValueChanged += TxtBound1_ValueChanged;
             // 
             // TxtBound2
             // 
             TxtBound2.Enabled = false;
             TxtBound2.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtBound2.Location = new Point(195, 158);
+            TxtBound2.Location = new Point(234, 158);
             TxtBound2.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
             TxtBound2.Name = "TxtBound2";
-            TxtBound2.Size = new Size(65, 25);
+            TxtBound2.Size = new Size(55, 25);
             TxtBound2.TabIndex = 18;
             TxtBound2.Value = new decimal(new int[] { 150, 0, 0, 0 });
+            TxtBound2.ValueChanged += TxtBound2_ValueChanged;
             // 
             // TxtBound3
             // 
             TxtBound3.Enabled = false;
             TxtBound3.Font = new Font("Consolas", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            TxtBound3.Location = new Point(266, 158);
+            TxtBound3.Location = new Point(293, 158);
             TxtBound3.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
             TxtBound3.Name = "TxtBound3";
-            TxtBound3.Size = new Size(65, 25);
+            TxtBound3.Size = new Size(55, 25);
             TxtBound3.TabIndex = 19;
             TxtBound3.Value = new decimal(new int[] { 225, 0, 0, 0 });
+            TxtBound3.ValueChanged += TxtBound3_ValueChanged;
             // 
             // TxtSerialBaud
             // 
@@ -323,9 +327,10 @@ namespace LumenLabInstaller
             TxtSerialBaud.Location = new Point(201, 127);
             TxtSerialBaud.Maximum = new decimal(new int[] { 1000000, 0, 0, 0 });
             TxtSerialBaud.Name = "TxtSerialBaud";
-            TxtSerialBaud.Size = new Size(130, 25);
+            TxtSerialBaud.Size = new Size(147, 25);
             TxtSerialBaud.TabIndex = 20;
             TxtSerialBaud.Value = new decimal(new int[] { 921600, 0, 0, 0 });
+            TxtSerialBaud.ValueChanged += TxtSerialBaud_ValueChanged;
             // 
             // TxtNumLeds
             // 
@@ -334,9 +339,10 @@ namespace LumenLabInstaller
             TxtNumLeds.Location = new Point(201, 36);
             TxtNumLeds.Maximum = new decimal(new int[] { 3000, 0, 0, 0 });
             TxtNumLeds.Name = "TxtNumLeds";
-            TxtNumLeds.Size = new Size(130, 25);
+            TxtNumLeds.Size = new Size(147, 25);
             TxtNumLeds.TabIndex = 21;
             TxtNumLeds.Value = new decimal(new int[] { 300, 0, 0, 0 });
+            TxtNumLeds.ValueChanged += TxtNumLeds_ValueChanged;
             // 
             // contextMenuStrip1
             // 
@@ -379,7 +385,7 @@ namespace LumenLabInstaller
             // 
             RadPS4.AutoSize = true;
             RadPS4.Enabled = false;
-            RadPS4.Location = new Point(271, 67);
+            RadPS4.Location = new Point(281, 67);
             RadPS4.Name = "RadPS4";
             RadPS4.Size = new Size(44, 19);
             RadPS4.TabIndex = 30;
@@ -391,7 +397,7 @@ namespace LumenLabInstaller
             RadPS3.AutoSize = true;
             RadPS3.Checked = true;
             RadPS3.Enabled = false;
-            RadPS3.Location = new Point(219, 67);
+            RadPS3.Location = new Point(229, 67);
             RadPS3.Name = "RadPS3";
             RadPS3.Size = new Size(44, 19);
             RadPS3.TabIndex = 29;

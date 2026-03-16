@@ -19,12 +19,14 @@ public partial class LumenLabInstallerForm : Form
     private readonly InstallerContext _context;
     private readonly NetworkService _networkService;
     private readonly BindingSource _releaseBindingSource = [];
+    private UserSettings _userSettings;
 
 
     public LumenLabInstallerForm(NetworkService networkService, InstallerContext context)
     {
         _networkService = networkService;
         _context = context;
+        _userSettings = new UserSettings();
         InitializeComponent();
         ConfigureReleaseGrid();
     }
@@ -192,6 +194,7 @@ public partial class LumenLabInstallerForm : Form
     private async void BtnFlashFirmware_Click(object sender, EventArgs e)
     {
         WriteToLogs("Starting LumenLab firmware upgrade.");
+        WriteToLogs($"Is using custom User Settings? {(_userSettings.isActive ? "True" : "False")}");
         BtnFlashFirmware.Enabled = false;
         string? port = await DeviceService.DetectLumenLabPortAsync();
         if (port == null)
@@ -312,6 +315,8 @@ public partial class LumenLabInstallerForm : Form
 
     private void ChkCustomizeConfiguration_CheckedChanged(object sender, EventArgs e)
     {
+        _userSettings.isActive = !_userSettings.isActive;
+
         TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
         LblTotalLeds.Enabled = !LblTotalLeds.Enabled;
 
@@ -398,5 +403,35 @@ public partial class LumenLabInstallerForm : Form
             // Placeholder for future implementation
             MessageBox.Show($"Selected config file:\n{path}");
         }
+    }
+
+    private void TxtNumLeds_ValueChanged(object sender, EventArgs e)
+    {
+        _userSettings.TotalLeds = (int)TxtNumLeds.Value;
+    }
+
+    private void TxtMacAddress_TextChanged(object sender, EventArgs e)
+    {
+        _userSettings.MacAddress = TxtMacAddress.Text;
+    }
+
+    private void TxtSerialBaud_ValueChanged(object sender, EventArgs e)
+    {
+        _userSettings.SerialBaud = (int)TxtSerialBaud.Value;
+    }
+
+    private void TxtBound1_ValueChanged(object sender, EventArgs e)
+    {
+        _userSettings.Boundaries[0] = (int)TxtBound1.Value;
+    }
+
+    private void TxtBound2_ValueChanged(object sender, EventArgs e)
+    {
+        _userSettings.Boundaries[1] = (int)TxtBound2.Value;
+    }
+
+    private void TxtBound3_ValueChanged(object sender, EventArgs e)
+    {
+        _userSettings.Boundaries[2] = (int)TxtBound3.Value;
     }
 }
