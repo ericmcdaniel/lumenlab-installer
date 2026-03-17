@@ -467,9 +467,11 @@ namespace LumenLabInstaller
             LblUpdateAlert.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
             LblUpdateAlert.Location = new Point(466, 88);
             LblUpdateAlert.Name = "LblUpdateAlert";
+            LblUpdateAlert.ReadOnly = true;
+            LblUpdateAlert.ScrollBars = RichTextBoxScrollBars.None;
             LblUpdateAlert.Size = new Size(432, 21);
             LblUpdateAlert.TabIndex = 30;
-            LblUpdateAlert.Text = "Plug in your LumenLab to continue.";
+            LblUpdateAlert.Text = "";
             // 
             // LumenLabInstallerForm
             // 

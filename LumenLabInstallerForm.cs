@@ -73,6 +73,7 @@ public partial class LumenLabInstallerForm : Form
     {
         this.UseWaitCursor = true;
         BtnFlashFirmware.Enabled = false;
+        FormatGuideLabel("Plug in your LumenLab and click Scan Devices");
         try
         {
             await QueryGitHub();
@@ -170,7 +171,12 @@ public partial class LumenLabInstallerForm : Form
         LblInstalledVersion.Text = $"v{_context.FirmwareVersion.ToString()}";
         WriteToLogs($"Currently installed version: {version}");
 
-        //if (_context.FirmwareVersion == ) TODO: update the label to inform user if they're out of date or current.
+        var tag = _context.AvailableReleases?.FirstOrDefault()?.TagName;
+        var latestVersion = new Version(tag != null ? tag.Substring(1) : "99.99.99");
+        if (_context.FirmwareVersion < latestVersion)
+        {
+            FormatGuideLabel("New update available!", Color.DarkGreen, FontStyle.Bold, 1);
+        }
 
         BtnFlashFirmware.Enabled = true;
         WriteToLogs($"Device scan complete. Ready for firmware upgrade.");
@@ -189,6 +195,26 @@ public partial class LumenLabInstallerForm : Form
         }
 
         WriteToLogs(text);
+    }
+
+    void FormatGuideLabel(string text, Color? color = null, FontStyle? fontStyle = null, int? sizeDelta = 0)
+    {
+        LblUpdateAlert.Clear();
+
+        LblUpdateAlert.Text = text;
+
+        LblUpdateAlert.SelectionStart = 0;
+        LblUpdateAlert.SelectionLength = LblUpdateAlert.TextLength;
+
+        LblUpdateAlert.SelectionAlignment = HorizontalAlignment.Center;
+        LblUpdateAlert.SelectionColor = color ?? Color.Black;
+        LblUpdateAlert.SelectionFont = new Font(
+            LblUpdateAlert.Font.FontFamily,
+            LblUpdateAlert.Font.Size + (sizeDelta ?? 0),
+            fontStyle ?? FontStyle.Regular
+        );
+
+        LblUpdateAlert.SelectionLength = 0;
     }
 
     private async void BtnFlashFirmware_Click(object sender, EventArgs e)
@@ -239,7 +265,7 @@ public partial class LumenLabInstallerForm : Form
 
         try
         {
-            var latestRelease = _context.AvailableReleases[0] ?? null;
+            var latestRelease = _context.AvailableReleases?[0] ?? null;
             if (latestRelease == null)
             {
                 // second-pass refactor: more specific error
