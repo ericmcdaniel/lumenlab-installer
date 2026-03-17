@@ -73,13 +73,14 @@ public partial class LumenLabInstallerForm : Form
     {
         this.UseWaitCursor = true;
         BtnFlashFirmware.Enabled = false;
-        FormatGuideLabel("Plug in your LumenLab and click Scan Devices");
+        FormatGuideLabel("Scanning device hardware");
         try
         {
             await QueryGitHub();
         }
         catch (Exception ex)
         {
+            FormatGuideLabel("Network error", Color.DarkRed, FontStyle.Bold, 1);
             MessageBox.Show($"Error connecting to server to download releases.{Environment.NewLine}{ex.Message}", "Network Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
@@ -88,13 +89,12 @@ public partial class LumenLabInstallerForm : Form
             var successfulRead = await ReadConnectedDeviceVersion();
             if (!successfulRead)
             {
-
-                // TODO: Just update the guide label, don't fire messagebox
-                //MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+                FormatGuideLabel("Plug in your LumenLab and click Scan Devices");
             }
         }
         catch (Exception ex)
         {
+            FormatGuideLabel("Error reading device", Color.DarkRed, FontStyle.Bold, 1);
             MessageBox.Show($"Error checking version installed on LumenLab.{Environment.NewLine}{ex.Message}", "Device Read Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -177,6 +177,10 @@ public partial class LumenLabInstallerForm : Form
         {
             FormatGuideLabel("New update available!", Color.DarkGreen, FontStyle.Bold, 1);
         }
+        else if (_context.FirmwareVersion == latestVersion)
+        {
+            FormatGuideLabel("You are up-to-date.");
+        }
 
         BtnFlashFirmware.Enabled = true;
         WriteToLogs($"Device scan complete. Ready for firmware upgrade.");
@@ -186,38 +190,7 @@ public partial class LumenLabInstallerForm : Form
         return true;
     }
 
-    private void AppendLog(string text)
-    {
-        if (InvokeRequired)
-        {
-            Invoke(new Action<string>(AppendLog), text);
-            return;
-        }
-
-        WriteToLogs(text);
-    }
-
-    void FormatGuideLabel(string text, Color? color = null, FontStyle? fontStyle = null, int? sizeDelta = 0)
-    {
-        LblUpdateAlert.Clear();
-
-        LblUpdateAlert.Text = text;
-
-        LblUpdateAlert.SelectionStart = 0;
-        LblUpdateAlert.SelectionLength = LblUpdateAlert.TextLength;
-
-        LblUpdateAlert.SelectionAlignment = HorizontalAlignment.Center;
-        LblUpdateAlert.SelectionColor = color ?? Color.Black;
-        LblUpdateAlert.SelectionFont = new Font(
-            LblUpdateAlert.Font.FontFamily,
-            LblUpdateAlert.Font.Size + (sizeDelta ?? 0),
-            fontStyle ?? FontStyle.Regular
-        );
-
-        LblUpdateAlert.SelectionLength = 0;
-    }
-
-    private async void BtnFlashFirmware_Click(object sender, EventArgs e)
+    private async Task FlashFirmware()
     {
         WriteToLogs("Starting LumenLab firmware upgrade.");
         WriteToLogs($"Is using custom User Settings? {(_userSettings.isActive ? "True" : "False")}");
@@ -226,7 +199,9 @@ public partial class LumenLabInstallerForm : Form
         if (port == null)
         {
             LblInstalledVersion.Text = "N/A";
-            MessageBox.Show("LumenLab was disconnected. Please connect the device and run again.", "No LumenLab detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+            FormatGuideLabel("Please connect the device and run again", Color.DarkRed, FontStyle.Bold);
+            WriteToLogs("LumenLab was disconnected. Please connect the device and run again.");
+            MessageBox.Show("LumenLab was disconnected. Please connect the device and run again.", "No LumenLab detected", MessageBoxButtons.OK, MessageBoxIcon.Stop);
             return;
         }
 
@@ -234,6 +209,8 @@ public partial class LumenLabInstallerForm : Form
 
         if (selectedRelease == null)
         {
+            FormatGuideLabel("Please select a version to install.", Color.DarkRed, FontStyle.Bold);
+            WriteToLogs("Version to install was not selected.");
             MessageBox.Show("Please select a version to install.", "Select Version", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
@@ -265,10 +242,9 @@ public partial class LumenLabInstallerForm : Form
 
         try
         {
-            var latestRelease = _context.AvailableReleases?[0] ?? null;
+            var latestRelease = _context.AvailableReleases?[0];
             if (latestRelease == null)
             {
-                // second-pass refactor: more specific error
                 throw new Exception("Error");
             }
 
@@ -300,11 +276,14 @@ public partial class LumenLabInstallerForm : Form
 
             if (exitCode == 0)
             {
+                FormatGuideLabel("You are up-to-date.");
                 WriteToLogs($"Successful installation of LumenLab {latestRelease.TagName}.");
                 WriteToLogs("You may safely exit this tool.");
+                LblInstalledVersion.Text = latestRelease.TagName;
             }
             else
             {
+                FormatGuideLabel("Plug in your LumenLab and click Scan Devices");
                 WriteToLogs($"Failed to flash LumenLab {latestRelease.TagName}.");
             }
         }
@@ -317,13 +296,46 @@ public partial class LumenLabInstallerForm : Form
             BtnFlashFirmware.Enabled = true;
         }
     }
-    private async void BtnSync_Click(object sender, EventArgs e)
+
+    private async Task ReadDevice()
     {
         var successfulRead = await ReadConnectedDeviceVersion();
         if (!successfulRead)
         {
-            MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.RetryCancel, MessageBoxIcon.Stop);
+            FormatGuideLabel("Plug in your LumenLab and click Scan Devices");
+            MessageBox.Show("LumenLab was not detected. Please make sure the external power is on and try again.", "LumenLab Not Detected", MessageBoxButtons.OK, MessageBoxIcon.Stop);
         }
+    }
+    
+    private void AppendLog(string text)
+    {
+        if (InvokeRequired)
+        {
+            Invoke(new Action<string>(AppendLog), text);
+            return;
+        }
+
+        WriteToLogs(text);
+    }
+
+    private void FormatGuideLabel(string text, Color? color = null, FontStyle? fontStyle = null, int? sizeDelta = 0)
+    {
+        LblUpdateAlert.Clear();
+
+        LblUpdateAlert.Text = text;
+
+        LblUpdateAlert.SelectionStart = 0;
+        LblUpdateAlert.SelectionLength = LblUpdateAlert.TextLength;
+
+        LblUpdateAlert.SelectionAlignment = HorizontalAlignment.Center;
+        LblUpdateAlert.SelectionColor = color ?? Color.Black;
+        LblUpdateAlert.SelectionFont = new Font(
+            LblUpdateAlert.Font.FontFamily,
+            LblUpdateAlert.Font.Size + (sizeDelta ?? 0),
+            fontStyle ?? FontStyle.Regular
+        );
+
+        LblUpdateAlert.SelectionLength = 0;
     }
 
     private GitHubRelease? GetSelectedRelease()
@@ -387,6 +399,16 @@ public partial class LumenLabInstallerForm : Form
     private void WriteToLogs(string log)
     {
         outputBox.AppendText($"[{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}] - {log}{Environment.NewLine}");
+    }
+
+    private async void BtnFlashFirmware_Click(object sender, EventArgs e)
+    {
+        await FlashFirmware();
+    }
+
+    private async void BtnSync_Click(object sender, EventArgs e)
+    {
+        await ReadDevice();
     }
 
     private void SaveControllerSettingsToolStripMenuItem_Click(object sender, EventArgs e)
