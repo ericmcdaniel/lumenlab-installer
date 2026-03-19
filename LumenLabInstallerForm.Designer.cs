@@ -184,7 +184,7 @@ namespace LumenLabInstaller
             exitToolStripMenuItem.Name = "exitToolStripMenuItem";
             exitToolStripMenuItem.Size = new Size(201, 22);
             exitToolStripMenuItem.Text = "Exit";
-            exitToolStripMenuItem.Click += exitToolStripMenuItem_Click;
+            exitToolStripMenuItem.Click += ExitToolStripMenuItem_Click;
             // 
             // viewToolStripMenuItem
             // 
@@ -200,7 +200,7 @@ namespace LumenLabInstaller
             toggleDebugWindowToolStripMenuItem.Name = "toggleDebugWindowToolStripMenuItem";
             toggleDebugWindowToolStripMenuItem.Size = new Size(143, 22);
             toggleDebugWindowToolStripMenuItem.Text = "Verbose Logs";
-            toggleDebugWindowToolStripMenuItem.Click += toggleDebugWindowToolStripMenuItem_Click;
+            toggleDebugWindowToolStripMenuItem.Click += ToggleDebugWindowToolStripMenuItem_Click;
             // 
             // helpToolStripMenuItem
             // 

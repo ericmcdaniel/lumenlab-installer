@@ -19,7 +19,7 @@ public partial class LumenLabInstallerForm : Form
     private readonly InstallerContext _context;
     private readonly NetworkService _networkService;
     private readonly BindingSource _releaseBindingSource = [];
-    private UserSettings _userSettings;
+    private readonly UserSettings _userSettings;
 
 
     public LumenLabInstallerForm(NetworkService networkService, InstallerContext context)
@@ -129,8 +129,6 @@ public partial class LumenLabInstallerForm : Form
                 WriteToLogs($"  Asset: {asset.Name} -> {asset.BrowserDownloadUrl}");
             }
         }
-
-        // PopulateReleaseTable(releases);
     }
 
     private async Task<bool> ReadConnectedDeviceVersion()
@@ -145,7 +143,7 @@ public partial class LumenLabInstallerForm : Form
         string? port = await DeviceService.DetectLumenLabPortAsync();
         _context.PortName = port;
 
-        if (port == null)
+        if (port is null)
         {
             WriteToLogs("LumenLab was not detected. Please make sure the external power is on and try again.");
             BtnSync.Enabled = true;
@@ -157,7 +155,7 @@ public partial class LumenLabInstallerForm : Form
 
         string? version = await DeviceService.ReadFirmwareVersionAsync(port);
 
-        if (version == null)
+        if (version is null)
         {
             WriteToLogs("Failed to read LumenLab version. Either this is the board's first time flashing the LumenLab, or the LumenLab firmware is corrupted. Please make sure the external power is on and try again before continuing.");
             BtnSync.Enabled = true;
@@ -177,7 +175,7 @@ public partial class LumenLabInstallerForm : Form
         {
             FormatGuideLabel("New update available!", Color.DarkGreen, FontStyle.Bold, 1);
         }
-        else if (_context.FirmwareVersion == latestVersion)
+        else
         {
             FormatGuideLabel("You are up-to-date.");
         }
@@ -196,7 +194,7 @@ public partial class LumenLabInstallerForm : Form
         WriteToLogs($"Is using custom User Settings? {(_userSettings.isActive ? "True" : "False")}");
         BtnFlashFirmware.Enabled = false;
         string? port = await DeviceService.DetectLumenLabPortAsync();
-        if (port == null)
+        if (port is null)
         {
             LblInstalledVersion.Text = "N/A";
             FormatGuideLabel("Please connect the device and run again", Color.DarkRed, FontStyle.Bold);
@@ -207,7 +205,7 @@ public partial class LumenLabInstallerForm : Form
 
         var selectedRelease = GetSelectedRelease();
 
-        if (selectedRelease == null)
+        if (selectedRelease is null)
         {
             FormatGuideLabel("Please select a version to install.", Color.DarkRed, FontStyle.Bold);
             WriteToLogs("Version to install was not selected.");
@@ -243,7 +241,7 @@ public partial class LumenLabInstallerForm : Form
         try
         {
             var latestRelease = _context.AvailableReleases?[0];
-            if (latestRelease == null)
+            if (latestRelease is null)
             {
                 throw new Exception("Error");
             }
@@ -307,17 +305,6 @@ public partial class LumenLabInstallerForm : Form
         }
     }
     
-    private void AppendLog(string text)
-    {
-        if (InvokeRequired)
-        {
-            Invoke(new Action<string>(AppendLog), text);
-            return;
-        }
-
-        WriteToLogs(text);
-    }
-
     private void FormatGuideLabel(string text, Color? color = null, FontStyle? fontStyle = null, int? sizeDelta = 0)
     {
         LblUpdateAlert.Clear();
@@ -346,59 +333,20 @@ public partial class LumenLabInstallerForm : Form
         return null;
     }
 
-    private void exitToolStripMenuItem_Click(object sender, EventArgs e)
-    {
-        Application.Exit();
-    }
-
-    private void ChkCustomizeConfiguration_CheckedChanged(object sender, EventArgs e)
-    {
-        _userSettings.isActive = !_userSettings.isActive;
-
-        TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
-        LblTotalLeds.Enabled = !LblTotalLeds.Enabled;
-
-        LblControllerType.Enabled = !LblControllerType.Enabled;
-        RadPS3.Enabled = !RadPS3.Enabled;
-
-        TxtMacAddress.Enabled = !TxtMacAddress.Enabled;
-        LblMacAddress.Enabled = !LblMacAddress.Enabled;
-
-        TxtSerialBaud.Enabled = !TxtSerialBaud.Enabled;
-        LblSerialBaud.Enabled = !LblSerialBaud.Enabled;
-
-        TxtBound1.Enabled = !TxtBound1.Enabled;
-        TxtBound2.Enabled = !TxtBound2.Enabled;
-        TxtBound3.Enabled = !TxtBound3.Enabled;
-        LblBoundaries.Enabled = !LblBoundaries.Enabled;
-    }
-
-    private void toggleDebugWindowToolStripMenuItem_Click(object sender, EventArgs e)
-    {
-        toggleDebugWindowToolStripMenuItem.Checked = !toggleDebugWindowToolStripMenuItem.Checked;
-        outputBox.Visible = !outputBox.Visible;
-        if (outputBox.Visible)
-        {
-            this.Height += outputBox.Height;
-        }
-        else
-        {
-            this.Height -= outputBox.Height;
-        }
-    }
-
-    private void ChkClearMemory_CheckedChanged(object sender, EventArgs e)
-    {
-        if (ChkClearMemory.Checked)
-        {
-            MessageBox.Show("Nice try, cheater.", "Failed to erase high score  ", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            ChkClearMemory.Checked = false;
-        }
-    }
-
     private void WriteToLogs(string log)
     {
         outputBox.AppendText($"[{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}] - {log}{Environment.NewLine}");
+    }
+
+    private void AppendLog(string text)
+    {
+        if (InvokeRequired)
+        {
+            Invoke(new Action<string>(AppendLog), text);
+            return;
+        }
+
+        WriteToLogs(text);
     }
 
     private async void BtnFlashFirmware_Click(object sender, EventArgs e)
@@ -450,6 +398,56 @@ public partial class LumenLabInstallerForm : Form
 
             // Placeholder for future implementation
             MessageBox.Show($"Selected config file:\n{path}");
+        }
+    }
+
+    private void ExitToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        Application.Exit();
+    }
+
+    private void ChkCustomizeConfiguration_CheckedChanged(object sender, EventArgs e)
+    {
+        _userSettings.isActive = !_userSettings.isActive;
+
+        TxtNumLeds.Enabled = !TxtNumLeds.Enabled;
+        LblTotalLeds.Enabled = !LblTotalLeds.Enabled;
+
+        LblControllerType.Enabled = !LblControllerType.Enabled;
+        RadPS3.Enabled = !RadPS3.Enabled;
+
+        TxtMacAddress.Enabled = !TxtMacAddress.Enabled;
+        LblMacAddress.Enabled = !LblMacAddress.Enabled;
+
+        TxtSerialBaud.Enabled = !TxtSerialBaud.Enabled;
+        LblSerialBaud.Enabled = !LblSerialBaud.Enabled;
+
+        TxtBound1.Enabled = !TxtBound1.Enabled;
+        TxtBound2.Enabled = !TxtBound2.Enabled;
+        TxtBound3.Enabled = !TxtBound3.Enabled;
+        LblBoundaries.Enabled = !LblBoundaries.Enabled;
+    }
+
+    private void ToggleDebugWindowToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        toggleDebugWindowToolStripMenuItem.Checked = !toggleDebugWindowToolStripMenuItem.Checked;
+        outputBox.Visible = !outputBox.Visible;
+        if (outputBox.Visible)
+        {
+            this.Height += outputBox.Height;
+        }
+        else
+        {
+            this.Height -= outputBox.Height;
+        }
+    }
+
+    private void ChkClearMemory_CheckedChanged(object sender, EventArgs e)
+    {
+        if (ChkClearMemory.Checked)
+        {
+            MessageBox.Show("Nice try, cheater.", "Failed to erase high score  ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ChkClearMemory.Checked = false;
         }
     }
 
