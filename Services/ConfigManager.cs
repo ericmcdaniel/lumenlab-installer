@@ -32,9 +32,9 @@ namespace LumenLabInstaller.Services
                 var json = File.ReadAllText(AppPaths.ConfigFilePath);
                 var config = JsonSerializer.Deserialize<Config>(json);
 
-                if (config == null || string.IsNullOrWhiteSpace(config.Version))
+                if (string.IsNullOrWhiteSpace(config?.Version))
                 {
-                    throw new Exception("Invalid config file content.");
+                    throw new InvalidOperationException("Config version is missing or empty.");
                 }
 
                 return config;

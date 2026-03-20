@@ -19,13 +19,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Firmware\ConfigurationSetup\build\firmware.bin">
+    <EmbeddedResource Include="Firmware\NvsFlasherUtility\build\firmware.bin">
       <LogicalName>Firmware.firmware.bin</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="Firmware\ConfigurationSetup\build\bootloader.bin">
+    <EmbeddedResource Include="Firmware\NvsFlasherUtility\build\bootloader.bin">
       <LogicalName>Firmware.bootloader.bin</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="Firmware\ConfigurationSetup\build\partitions.bin">
+    <EmbeddedResource Include="Firmware\NvsFlasherUtility\build\partitions.bin">
       <LogicalName>Firmware.partitions.bin</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

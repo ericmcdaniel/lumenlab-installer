@@ -86,7 +86,7 @@ public class DeviceService
         resourceStream.CopyTo(fileStream);
     }
 
-    public static async Task<int> RunEsptoolAsync(string arguments, Action<string> onOutput, CancellationToken cancellationToken)
+    public static async Task<int> RunEsptoolAsync(string arguments, Action<string> onOutput)
     {
         EnsureEsptoolExists();
         var psi = new ProcessStartInfo
@@ -118,7 +118,7 @@ public class DeviceService
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
-        await process.WaitForExitAsync(cancellationToken);
+        await process.WaitForExitAsync();
 
         return process.ExitCode;
     }

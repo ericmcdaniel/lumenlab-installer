@@ -1,0 +1,95 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "PlatformIO: Upload",
+      "type": "shell",
+      "command": "platformio run --target upload",
+      "options": {
+        "statusbar": {
+          "hide": true
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Upload and Start Debug",
+      "type": "shell",
+      "command": "platformio",
+      "args": [
+        "run",
+        "-e",
+        "debug",
+        "--target",
+        "upload",
+        "&&",
+        "platformio",
+        "device",
+        "monitor"
+      ],
+      "problemMatcher": [],
+      "options": {
+        "statusbar": {
+          "hide": true
+        }
+      },
+      "presentation": {
+        "panel": "shared",
+        "clear": true,
+        "reveal": "always",
+        "focus": true
+      }
+    },
+    {
+      "label": "LumenLab Installer - Upload (release)",
+      "type": "shell",
+      "command": "platformio",
+      "args": [
+        "run",
+        "-e",
+        "release",
+        "--target",
+        "upload",
+        "&&",
+        "platformio",
+        "device",
+        "monitor"
+      ],
+      "problemMatcher": [
+        "$platformio"
+      ],
+      "options": {
+        "statusbar": {
+          "hide": true
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "LumenLab Installer - Clean",
+      "type": "shell",
+      "command": "platformio run --target clean -e debug -e release",
+      "problemMatcher": [
+        "$platformio"
+      ],
+      "options": {
+        "statusbar": {
+          "hide": true
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "shared"
+      }
+    }
+  ]
+}
